@@ -1,4 +1,29 @@
-# Booktrix deployment
+# Booktrx deployment
+
+## Current production: Render
+
+The production web service runs on Render at `https://booktrx.com`. The checked-in `render.yaml` records the expected build, migration/start, health-check, and non-secret environment contract; it does not contain database credentials or application secrets. The existing dashboard-managed service is not automatically replaced by this file.
+
+Before each public release:
+
+1. Create and verify a restorable database backup.
+2. Apply migrations with `npx prisma migrate deploy`.
+3. Deploy the tested commit and wait for Render's `/api/health` check to pass.
+4. Run `npm run launch:check -- https://booktrx.com` from a network outside Render.
+5. Confirm error monitoring and email delivery when those integrations are enabled.
+6. Run `npm run maintenance:run` daily from a single Render cron job or equivalent scheduler.
+
+The web service is currently described as `plan: free` to match the live service without triggering billing. Upgrade it in the Render dashboard before advertising to customers; changing plans is an owner-authorized billing action.
+
+### Launch items that require the owner
+
+- Upgrade the Render web service to a paid always-on instance.
+- Enable a managed MySQL backup plan or provide durable encrypted storage for `npm run db:backup`; run and verify a restore before relying on it.
+- Create the Resend account, verify `booktrx.com`, publish the supplied SPF/DKIM records in Namecheap, then set `RESEND_API_KEY`, `EMAIL_FROM`, and `EMAIL_ENABLED=true`.
+- Select an error-monitoring provider or private HTTPS webhook, set `OPERATIONS_WEBHOOK_URL`, then set `MONITORING_ENABLED=true`.
+- Create one daily Render cron job for `npm run maintenance:run`. Do not run overlapping maintenance jobs.
+- Replace the placeholder contact text in the legal drafts and obtain Saint Lucian legal review.
+- Enable two-factor authentication directly in Namecheap, Render, and GitHub.
 
 ## Required environment
 

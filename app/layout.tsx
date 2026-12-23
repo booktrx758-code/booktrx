@@ -3,6 +3,7 @@ import React from 'react'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { SiteChrome } from '@/components/shells/SiteChrome'
+import { SiteFooter } from '@/components/shells/SiteFooter'
 
 export const metadata = {
 	title: 'Booktrx — Book local services beautifully',
@@ -22,6 +23,7 @@ export default async function RootLayout({
 				<div className='min-h-screen bg-cream-100'>
 					<SiteChrome signedIn={Boolean(session)} />
 					<main>{children}</main>
+					<SiteFooter />
 				</div>
 			</body>
 		</html>

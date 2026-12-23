@@ -23,6 +23,10 @@
     "admin:create": "node scripts/create_admin.js",
     "db:seed": "tsx prisma/seed.js",
     "intake:purge": "tsx scripts/purge-sensitive-intake.ts",
+    "maintenance:run": "tsx scripts/run-maintenance.ts",
+    "db:backup": "tsx scripts/backup-mysql.ts",
+    "db:restore": "tsx scripts/restore-mysql.ts",
+    "launch:check": "tsx scripts/launch-check.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

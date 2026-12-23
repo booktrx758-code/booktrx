@@ -53,6 +53,12 @@ describe('production environment validation', () => {
     expect(() => validateProductionEnvironment({ NODE_ENV: 'development' })).not.toThrow()
   })
 
+  it('requires complete optional integration settings when either integration is enabled', () => {
+    expect(() => validateProductionEnvironment({ ...valid, EMAIL_ENABLED: 'true' })).toThrow('RESEND_API_KEY')
+    expect(() => validateProductionEnvironment({ ...valid, EMAIL_ENABLED: 'true', RESEND_API_KEY: 're_test', EMAIL_FROM: 'invalid' })).toThrow('EMAIL_FROM')
+    expect(() => validateProductionEnvironment({ ...valid, MONITORING_ENABLED: 'true', OPERATIONS_WEBHOOK_URL: 'http://monitor.example.com' })).toThrow('OPERATIONS_WEBHOOK_URL')
+  })
+
   it('runs the validator before the production server starts', () => {
     const packageJson = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'))
     expect(packageJson.scripts.prestart).toBe('node scripts/validate-production-env.js')

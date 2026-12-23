@@ -151,6 +151,10 @@ model User {
     SensitiveIntakeAudits SensitiveIntakeAccessAudit[]
     createdAt      DateTime  @default(now())
     updatedAt      DateTime  @updatedAt
+    deletionRequestedAt DateTime?
+    deletionRequestReason String? @db.Text
+
+    @@index([deletionRequestedAt])
 }
 
 model Business {

@@ -8,6 +8,8 @@ import { persistBookingNotification } from '@/modules/notifications/booking-even
 import { paymentChoiceEnabled } from '@/lib/payment-mode'
 import { prisma } from '@/lib/prisma'
 import { buildIntakeSubmission } from '@/modules/intake/snapshot'
+import { buildBookingConfirmationEmail, sendTransactionalEmail } from '@/lib/notifications/email'
+import { reportOperationalError } from '@/lib/operations/monitoring'
 
 export async function GET() {
   try {
@@ -48,9 +50,22 @@ export async function POST(request: Request) {
       orderId: order.id,
       userId: actor.id,
     })
+    const email = buildBookingConfirmationEmail({
+      customerName: order.customerName,
+      orderId: order.id,
+      status: order.status,
+      startsAt: order.segments[0]!.start,
+      baseUrl: process.env.NEXTAUTH_URL ?? new URL(request.url).origin,
+      guestAccessToken: order.guestAccessToken,
+    })
+    const delivery = await sendTransactionalEmail({ ...email, to: order.customerEmail })
+    if (delivery.status === 'failed') {
+      void reportOperationalError(new Error(delivery.code), { route: '/api/bookings', orderId: order.id })
+    }
     return NextResponse.json({ order, guestAccessToken: order.guestAccessToken }, { status: 201 })
   } catch (error) {
     const response = toBookingErrorResponse(error as { code?: string })
+    void reportOperationalError(error, { route: '/api/bookings', status: response.status })
     return NextResponse.json(response.body, { status: response.status })
   }
 }
