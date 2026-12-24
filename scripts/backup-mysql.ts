@@ -4,8 +4,11 @@ import { mkdir, open, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { finished } from 'node:stream/promises'
+import { loadEnvConfig } from '@next/env'
 
 import { backupFileName, mysqlConnectionArgs, safeBackupPath } from '../modules/operations/mysql-tools'
+
+loadEnvConfig(process.cwd())
 
 async function sha256(file: string) {
   const hash = createHash('sha256')
@@ -24,7 +27,8 @@ async function main() {
   const handle = await open(target, 'wx', 0o600)
   await handle.close()
   const { args, password } = mysqlConnectionArgs(databaseUrl)
-  const child = spawn('mysqldump', ['--single-transaction', '--quick', '--routines', '--events', '--set-gtid-purged=OFF', ...args], {
+  const dumpBinary = process.env.MYSQLDUMP_BINARY || 'mysqldump'
+  const child = spawn(dumpBinary, ['--single-transaction', '--quick', '--routines', '--events', '--set-gtid-purged=OFF', ...args], {
     env: { ...process.env, MYSQL_PWD: password },
     stdio: ['ignore', 'pipe', 'inherit'],
   })

@@ -1,8 +1,11 @@
 import { createReadStream } from 'node:fs'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { loadEnvConfig } from '@next/env'
 
 import { mysqlConnectionArgs, requireRestoreAcknowledgement } from '../modules/operations/mysql-tools'
+
+loadEnvConfig(process.cwd())
 
 async function main() {
   const databaseUrl = process.env.DATABASE_URL
@@ -13,7 +16,8 @@ async function main() {
   const database = args.at(-1)!
   requireRestoreAcknowledgement(database, process.env.RESTORE_ACKNOWLEDGEMENT)
 
-  const child = spawn('mysql', args, {
+  const mysqlBinary = process.env.MYSQL_BINARY || 'mysql'
+  const child = spawn(mysqlBinary, args, {
     env: { ...process.env, MYSQL_PWD: password },
     stdio: ['pipe', 'inherit', 'inherit'],
   })

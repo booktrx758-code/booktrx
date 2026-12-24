@@ -18,7 +18,7 @@ The web service is currently described as `plan: free` to match the live service
 ### Launch items that require the owner
 
 - Upgrade the Render web service to a paid always-on instance.
-- Enable a managed MySQL backup plan or provide durable encrypted storage for `npm run db:backup`; run and verify a restore before relying on it.
+- Enable a managed MySQL backup plan or provide durable encrypted storage for `npm run db:backup`; run and verify a restore before relying on it. On macOS, `npm run db:backup:secure` creates an AES-256 encrypted local recovery point and keeps its random key in Keychain. It uses Homebrew's MySQL 8.4 client by default; override `MYSQLDUMP_BINARY` or `MYSQL_BINARY` when the compatible clients live elsewhere.
 - Create the Resend account, verify `booktrx.com`, publish the supplied SPF/DKIM records in Namecheap, then set `RESEND_API_KEY`, `EMAIL_FROM`, and `EMAIL_ENABLED=true`.
 - Select an error-monitoring provider or private HTTPS webhook, set `OPERATIONS_WEBHOOK_URL`, then set `MONITORING_ENABLED=true`.
 - Create one daily Render cron job for `npm run maintenance:run`. Do not run overlapping maintenance jobs.
