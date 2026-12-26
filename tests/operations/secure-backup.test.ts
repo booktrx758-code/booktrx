@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { backupDestination, encryptedBackupName } from '@/modules/operations/secure-backup'
+import { backupDestination, decryptedBackupName, encryptedBackupName } from '@/modules/operations/secure-backup'
 
 describe('secure local backup paths', () => {
   it('derives an encrypted filename from a validated Booktrx dump', () => {
@@ -11,5 +11,11 @@ describe('secure local backup paths', () => {
 
   it('rejects untrusted dump names', () => {
     expect(() => encryptedBackupName('/tmp/../database.sql')).toThrow('BACKUP_FILENAME_INVALID')
+  })
+
+  it('derives a validated plaintext dump name for secure restore', () => {
+    expect(decryptedBackupName('/backups/booktrx-2026-12-24T12-00-00-000Z.sql.enc'))
+      .toBe('booktrx-2026-12-24T12-00-00-000Z.sql')
+    expect(() => decryptedBackupName('/backups/arbitrary.enc')).toThrow('BACKUP_FILENAME_INVALID')
   })
 })

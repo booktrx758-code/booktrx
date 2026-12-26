@@ -1,12 +1,12 @@
 type EmailMessage = { to: string; subject: string; text: string; html?: string; idempotencyKey?: string }
-type EmailEnvironment = { RESEND_API_KEY?: string; EMAIL_FROM?: string }
+type EmailEnvironment = { EMAIL_ENABLED?: string; RESEND_API_KEY?: string; EMAIL_FROM?: string }
 
 export async function sendTransactionalEmail(
   message: EmailMessage,
   input: { environment?: EmailEnvironment; fetchImpl?: typeof fetch } = {},
 ) {
   const environment = input.environment ?? process.env
-  if (!environment.RESEND_API_KEY || !environment.EMAIL_FROM) return { status: 'disabled' } as const
+  if (environment.EMAIL_ENABLED !== 'true' || !environment.RESEND_API_KEY || !environment.EMAIL_FROM) return { status: 'disabled' } as const
   try {
     const response = await (input.fetchImpl ?? fetch)('https://api.resend.com/emails', {
       method: 'POST',

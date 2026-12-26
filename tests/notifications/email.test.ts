@@ -11,10 +11,19 @@ describe('transactional email adapter', () => {
     expect(fetchImpl).not.toHaveBeenCalled()
   })
 
+  it('stays disabled when the feature flag is false even if credentials remain configured', async () => {
+    const fetchImpl = vi.fn()
+    await expect(sendTransactionalEmail(message, {
+      environment: { EMAIL_ENABLED: 'false', RESEND_API_KEY: 're_secret', EMAIL_FROM: 'Booktrx <bookings@booktrx.com>' },
+      fetchImpl,
+    })).resolves.toEqual({ status: 'disabled' })
+    expect(fetchImpl).not.toHaveBeenCalled()
+  })
+
   it('sends through Resend without returning or logging credentials', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ id: 'email_123' }), { status: 200 }))
     await expect(sendTransactionalEmail(message, {
-      environment: { RESEND_API_KEY: 're_secret', EMAIL_FROM: 'Booktrx <bookings@booktrx.com>' }, fetchImpl,
+      environment: { EMAIL_ENABLED: 'true', RESEND_API_KEY: 're_secret', EMAIL_FROM: 'Booktrx <bookings@booktrx.com>' }, fetchImpl,
     })).resolves.toEqual({ status: 'sent', id: 'email_123' })
     expect(fetchImpl).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({
       method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer re_secret' }),
@@ -24,7 +33,7 @@ describe('transactional email adapter', () => {
   it('returns a safe failure for provider errors', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('provider internals', { status: 500 }))
     await expect(sendTransactionalEmail(message, {
-      environment: { RESEND_API_KEY: 're_secret', EMAIL_FROM: 'Booktrx <bookings@booktrx.com>' }, fetchImpl,
+      environment: { EMAIL_ENABLED: 'true', RESEND_API_KEY: 're_secret', EMAIL_FROM: 'Booktrx <bookings@booktrx.com>' }, fetchImpl,
     })).resolves.toEqual({ status: 'failed', code: 'EMAIL_PROVIDER_ERROR' })
   })
 

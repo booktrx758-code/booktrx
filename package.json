@@ -27,6 +27,7 @@
     "db:backup": "tsx scripts/backup-mysql.ts",
     "db:backup:secure": "tsx scripts/secure-local-backup.ts",
     "db:restore": "tsx scripts/restore-mysql.ts",
+    "db:restore:secure": "tsx scripts/restore-secure-local-backup.ts",
     "launch:check": "tsx scripts/launch-check.ts",
     "postinstall": "prisma generate"
   },

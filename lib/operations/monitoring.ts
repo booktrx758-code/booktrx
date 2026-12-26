@@ -12,10 +12,11 @@ export function redactOperationalContext(value: unknown, key = ''): unknown {
 export async function reportOperationalError(
   error: unknown,
   context: Record<string, unknown>,
-  input: { environment?: { OPERATIONS_WEBHOOK_URL?: string }; fetchImpl?: typeof fetch } = {},
+  input: { environment?: { MONITORING_ENABLED?: string; OPERATIONS_WEBHOOK_URL?: string }; fetchImpl?: typeof fetch } = {},
 ) {
-  const webhook = (input.environment ?? process.env).OPERATIONS_WEBHOOK_URL
-  if (!webhook) return { status: 'disabled' } as const
+  const environment = input.environment ?? process.env
+  const webhook = environment.OPERATIONS_WEBHOOK_URL
+  if (environment.MONITORING_ENABLED !== 'true' || !webhook) return { status: 'disabled' } as const
   try {
     const response = await (input.fetchImpl ?? fetch)(webhook, {
       method: 'POST',
@@ -23,7 +24,7 @@ export async function reportOperationalError(
       body: JSON.stringify({
         service: 'booktrx',
         level: 'error',
-        message: error instanceof Error ? error.message.slice(0, 500) : 'Unknown operational error',
+        message: error instanceof Error ? error.name : 'Unknown operational error',
         context: redactOperationalContext(context),
         occurredAt: new Date().toISOString(),
       }),

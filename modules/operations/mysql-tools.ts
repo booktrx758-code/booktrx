@@ -35,3 +35,9 @@ export function safeBackupPath(directory: string, filename: string) {
 export function requireRestoreAcknowledgement(database: string, acknowledgement: string | undefined) {
   if (acknowledgement !== `RESTORE ${database}`) throw new Error('RESTORE_ACKNOWLEDGEMENT_REQUIRED')
 }
+
+export function parseChecksumManifest(manifest: string, expectedFilename: string) {
+  const match = manifest.match(/^([a-f0-9]{64})  ([^\r\n]+)\r?\n?$/)
+  if (!match || match[2] !== expectedFilename) throw new Error('BACKUP_CHECKSUM_MANIFEST_INVALID')
+  return match[1]
+}
