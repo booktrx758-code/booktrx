@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { loadEnvConfig } from '@next/env'
 
 import { parseChecksumManifest } from '../modules/operations/mysql-tools'
-import { decryptedBackupName } from '../modules/operations/secure-backup'
+import { decryptedBackupName, verifyBackupAuthentication } from '../modules/operations/secure-backup'
 
 loadEnvConfig(process.cwd())
 
@@ -41,12 +41,17 @@ async function main() {
   if (!encryptedBackup) throw new Error('ENCRYPTED_BACKUP_FILE_REQUIRED')
   await access(encryptedBackup)
 
+  const key = await run('/usr/bin/security', ['find-generic-password', '-a', KEYCHAIN_ACCOUNT, '-s', KEYCHAIN_SERVICE, '-w'])
+  const authenticationManifest = await readFile(`${encryptedBackup}.hmac-sha256`, 'utf8')
+    .catch(() => { throw new Error('BACKUP_AUTHENTICATION_MANIFEST_REQUIRED') })
+  const expectedAuthenticationTag = parseChecksumManifest(authenticationManifest, path.basename(encryptedBackup))
+  await verifyBackupAuthentication(encryptedBackup, key, expectedAuthenticationTag)
+
   const encryptedManifest = await readFile(`${encryptedBackup}.sha256`, 'utf8')
     .catch(() => { throw new Error('BACKUP_CHECKSUM_MANIFEST_REQUIRED') })
   const expectedEncryptedChecksum = parseChecksumManifest(encryptedManifest, path.basename(encryptedBackup))
   if (await sha256(encryptedBackup) !== expectedEncryptedChecksum) throw new Error('BACKUP_CHECKSUM_MISMATCH')
 
-  const key = await run('/usr/bin/security', ['find-generic-password', '-a', KEYCHAIN_ACCOUNT, '-s', KEYCHAIN_SERVICE, '-w'])
   const temporaryDirectory = await mkdtemp(path.join(tmpdir(), 'booktrx-restore-'))
   try {
     const sqlPath = path.join(temporaryDirectory, decryptedBackupName(encryptedBackup))

@@ -6,7 +6,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { loadEnvConfig } from '@next/env'
 
-import { backupDestination } from '../modules/operations/secure-backup'
+import { backupAuthenticationTag, backupDestination } from '../modules/operations/secure-backup'
 
 loadEnvConfig(process.cwd())
 
@@ -71,6 +71,8 @@ async function main() {
 
     const encryptedChecksum = await sha256(encryptedPath)
     await writeFile(`${encryptedPath}.sha256`, `${encryptedChecksum}  ${path.basename(encryptedPath)}\n`, { flag: 'wx', mode: 0o600 })
+    const authenticationTag = await backupAuthenticationTag(encryptedPath, key)
+    await writeFile(`${encryptedPath}.hmac-sha256`, `${authenticationTag}  ${path.basename(encryptedPath)}\n`, { flag: 'wx', mode: 0o600 })
     console.log(JSON.stringify({ backup: encryptedPath, checksum: encryptedChecksum, encryptionKey: 'macOS Keychain' }))
   } finally {
     await rm(temporaryDirectory, { recursive: true, force: true })

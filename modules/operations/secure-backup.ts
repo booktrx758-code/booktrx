@@ -1,4 +1,25 @@
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createReadStream } from 'node:fs'
 import path from 'node:path'
+
+const AUTHENTICATION_CONTEXT = 'booktrx-backup-authentication-v1\0'
+
+export async function backupAuthenticationTag(file: string, key: string) {
+  const hmac = createHmac('sha256', key)
+  hmac.update(AUTHENTICATION_CONTEXT)
+  for await (const chunk of createReadStream(file)) hmac.update(chunk)
+  return hmac.digest('hex')
+}
+
+export async function verifyBackupAuthentication(file: string, key: string, expectedTag: string) {
+  if (!/^[a-f0-9]{64}$/.test(expectedTag)) throw new Error('BACKUP_AUTHENTICATION_FAILED')
+  const actualTag = await backupAuthenticationTag(file, key)
+  const actual = Buffer.from(actualTag, 'hex')
+  const expected = Buffer.from(expectedTag, 'hex')
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    throw new Error('BACKUP_AUTHENTICATION_FAILED')
+  }
+}
 
 export function encryptedBackupName(sqlBackupPath: string) {
   const name = path.basename(sqlBackupPath)
