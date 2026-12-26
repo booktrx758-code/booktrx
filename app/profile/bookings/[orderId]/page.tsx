@@ -10,11 +10,12 @@ import { CustomerBookingActions } from '../CustomerBookingActions'
 
 export const dynamic = 'force-dynamic'
 
-export default async function CustomerBookingDetailPage({ params }: { params: { orderId: string } }) {
+export default async function CustomerBookingDetailPage({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params
   const actor = await requireActor()
   let order
   try {
-    order = await getCustomerOrder({ orderId: params.orderId, customerId: actor.id })
+    order = await getCustomerOrder({ orderId, customerId: actor.id })
   } catch (error) {
     if (error instanceof CustomerOrderNotFoundError) notFound()
     throw error

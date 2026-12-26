@@ -6,9 +6,10 @@ export const dynamic = 'force-dynamic'
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getSession({ req: request as any })
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -38,7 +39,7 @@ export async function PATCH(
 
     // Verify ownership
     const ticket = await prisma.supportTicket.findUnique({
-      where: { id: params.id },
+      where: { id },
     })
 
     if (!ticket) {
@@ -55,7 +56,7 @@ export async function PATCH(
     if (replies !== undefined) updateData.replies = replies.trim() || null
 
     const updatedTicket = await prisma.supportTicket.update({
-      where: { id: params.id },
+      where: { id },
       data: updateData,
     })
 

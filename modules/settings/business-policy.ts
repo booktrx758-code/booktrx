@@ -87,8 +87,8 @@ export type BusinessPolicyInput = {
 export type NormalizedBusinessPolicy = BusinessPolicyInput & { cancellationPolicyText: string | null }
 
 const policySchema = z.object({
-  currency: z.literal(BUSINESS_CURRENCY, { errorMap: () => ({ message: `Currency must be ${BUSINESS_CURRENCY}.` }) }),
-  timezone: z.literal(BUSINESS_TIMEZONE, { errorMap: () => ({ message: `Timezone must be ${BUSINESS_TIMEZONE}.` }) }),
+  currency: z.literal(BUSINESS_CURRENCY, { error: `Currency must be ${BUSINESS_CURRENCY}.` }),
+  timezone: z.literal(BUSINESS_TIMEZONE, { error: `Timezone must be ${BUSINESS_TIMEZONE}.` }),
   defaultConfirmationMode: z.enum(['AUTOMATIC', 'MANUAL']),
   minimumNoticeMinutes: z.number().int().min(0, 'Minimum notice cannot be negative.').max(10_080, 'Minimum notice must be 7 days or fewer.'),
   maximumAdvanceBookingDays: z.number().int().min(1, 'Maximum advance booking must be at least 1 day.').max(365, 'Maximum advance booking must be 365 days or fewer.'),

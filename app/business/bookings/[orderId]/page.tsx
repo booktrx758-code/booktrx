@@ -8,9 +8,10 @@ export const dynamic = 'force-dynamic'
 const dateTime = new Intl.DateTimeFormat('en-LC', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/St_Lucia' })
 const money = (cents: number, currency: string) => new Intl.NumberFormat('en-LC', { style: 'currency', currency }).format(cents / 100)
 
-export default async function BusinessBookingDetailPage({ params }: { params: { orderId: string } }) {
+export default async function BusinessBookingDetailPage({ params }: { params: Promise<{ orderId: string }> }) {
+  const { orderId } = await params
   const actor = await requireActor()
-  const order = await getAuthorizedBookingDetail({ orderId: params.orderId, actorId: actor.id })
+  const order = await getAuthorizedBookingDetail({ orderId, actorId: actor.id })
   if (!order) notFound()
   const customerName = order.customer?.name ?? order.customerName ?? 'Walk-in customer'
   const customerEmail = order.customer?.email ?? order.customerEmail

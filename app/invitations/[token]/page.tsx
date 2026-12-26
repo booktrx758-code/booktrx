@@ -14,11 +14,12 @@ const messages: Record<string, string> = {
   LAST_OWNER_PROTECTED: 'This invitation conflicts with protected owner access.',
 }
 
-export default async function InvitationPage({ params, searchParams }: { params: { token: string }; searchParams: { error?: string } }) {
-  const token = params.token
+export default async function InvitationPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }> }) {
+  const { token } = await params
+  const query = await searchParams
   const actor = await getActor()
   const auth = invitationAuthenticationUrls(token)
-  const error = searchParams.error ? messages[searchParams.error] ?? messages.INVITATION_NOT_FOUND : null
+  const error = query.error ? messages[query.error] ?? messages.INVITATION_NOT_FOUND : null
 
   return <main className="min-h-screen bg-cream-50 px-4 py-12 sm:px-6"><section className="mx-auto max-w-xl space-y-6 rounded-3xl border border-sand-200 bg-white p-6 shadow-soft sm:p-9">
     <div><p className="text-xs font-bold uppercase tracking-[.18em] text-clay-600">Booktrx team access</p><h1 className="mt-2 font-display text-4xl text-cocoa-950">Accept your invitation</h1><p className="mt-3 text-cocoa-600">Invitation links are email-bound, expire after seven days, and can be used only once.</p></div>

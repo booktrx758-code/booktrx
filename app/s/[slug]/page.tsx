@@ -6,10 +6,11 @@ import { getCurrentStorefrontSlug, getPublishedStorefront } from '@/modules/mark
 
 export const dynamic = 'force-dynamic'
 
-export default async function StorefrontPage({ params }: { params: { slug: string } }) {
-  const business = await getPublishedStorefront(params.slug)
+export default async function StorefrontPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const business = await getPublishedStorefront(slug)
   if (!business) {
-    const currentSlug = await getCurrentStorefrontSlug(params.slug)
+    const currentSlug = await getCurrentStorefrontSlug(slug)
     if (currentSlug) redirect(`/s/${currentSlug}`)
     notFound()
   }

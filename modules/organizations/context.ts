@@ -31,7 +31,8 @@ export async function resolveBusinessContext(actorId: string, requestedBusinessI
 		businessId: membership.businessId, active: membership.active,
 		locationIds: membership.role === 'OWNER' ? membership.business.Locations.map(({ id }) => id) : membership.Locations.map(({ locationId }) => locationId),
 	}))
-	const selectedBusinessId = preferredBusinessId(candidates, requestedBusinessId, cookies().get(selectedBusinessCookie)?.value)
+	const cookieStore = await cookies()
+	const selectedBusinessId = preferredBusinessId(candidates, requestedBusinessId, cookieStore.get(selectedBusinessCookie)?.value)
 	const selected = selectAuthorizedContext(candidates, selectedBusinessId, requestedLocationId)
 	const membership = memberships.find((item) => item.businessId === selected.businessId)!
 	return { business: membership.business, membership, availableLocations: membership.business.Locations.filter((location) => candidates.find((item) => item.businessId === membership.businessId)?.locationIds.includes(location.id)), activeLocation: membership.business.Locations.find((location) => location.id === selected.locationId) ?? null }

@@ -5,6 +5,22 @@ import { BusinessProfileForm } from '@/components/business/BusinessProfileForm'
 import { PublicationSettings } from '@/components/business/PublicationSettings'
 import { getIntegrationStagingStatus } from '@/modules/settings/business-policy'
 
+const settingsPageMocks = vi.hoisted(() => ({
+  requireWorkspaceRole: vi.fn(),
+  loadBusinessPolicy: vi.fn(),
+  getPublicationReadiness: vi.fn(),
+}))
+
+vi.mock('@/modules/organizations/context', () => ({ requireWorkspaceRole: settingsPageMocks.requireWorkspaceRole }))
+vi.mock('@/modules/settings/business-policy', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/settings/business-policy')>()
+  return { ...actual, loadBusinessPolicy: settingsPageMocks.loadBusinessPolicy }
+})
+vi.mock('@/modules/settings/publication-readiness', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/modules/settings/publication-readiness')>()
+  return { ...actual, getPublicationReadiness: settingsPageMocks.getPublicationReadiness }
+})
+
 const profile = { name: 'Island Glow', slug: 'island-glow', description: 'A calm neighborhood spa.', phone: '+1 758 555 0100', email: 'hello@islandglow.example' }
 const policy = {
   currency: 'XCD', timezone: 'America/St_Lucia', defaultConfirmationMode: 'AUTOMATIC' as const,
@@ -121,38 +137,22 @@ describe('PublicationSettings', () => {
 })
 
 describe('Business settings page', () => {
-  const mocks = vi.hoisted(() => ({
-    requireWorkspaceRole: vi.fn(),
-    loadBusinessPolicy: vi.fn(),
-    getPublicationReadiness: vi.fn(),
-  }))
-
-  vi.mock('@/modules/organizations/context', () => ({ requireWorkspaceRole: mocks.requireWorkspaceRole }))
-  vi.mock('@/modules/settings/business-policy', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/modules/settings/business-policy')>()
-    return { ...actual, loadBusinessPolicy: mocks.loadBusinessPolicy }
-  })
-  vi.mock('@/modules/settings/publication-readiness', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@/modules/settings/publication-readiness')>()
-    return { ...actual, getPublicationReadiness: mocks.getPublicationReadiness }
-  })
-
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.loadBusinessPolicy.mockResolvedValue(policy)
-    mocks.getPublicationReadiness.mockResolvedValue({ status: 'SETUP', ready: false, blockers: [{ code: 'NO_ACTIVE_LOCATION', message: 'Add an active location', href: '/business/locations' }] })
+    settingsPageMocks.loadBusinessPolicy.mockResolvedValue(policy)
+    settingsPageMocks.getPublicationReadiness.mockResolvedValue({ status: 'SETUP', ready: false, blockers: [{ code: 'NO_ACTIVE_LOCATION', message: 'Add an active location', href: '/business/locations' }] })
   })
 
   it('denies access to non-owners at the server boundary, not just by hiding navigation', async () => {
-    mocks.requireWorkspaceRole.mockRejectedValue(new Error('BUSINESS_ACCESS_DENIED'))
+    settingsPageMocks.requireWorkspaceRole.mockRejectedValue(new Error('BUSINESS_ACCESS_DENIED'))
     const { default: SettingsPage } = await import('@/app/business/settings/page')
 
     await expect(SettingsPage()).rejects.toThrow('BUSINESS_ACCESS_DENIED')
-    expect(mocks.requireWorkspaceRole).toHaveBeenCalledWith(['OWNER'])
+    expect(settingsPageMocks.requireWorkspaceRole).toHaveBeenCalledWith(['OWNER'])
   })
 
   it('renders separated profile, policy, and publication sections for an Owner', async () => {
-    mocks.requireWorkspaceRole.mockResolvedValue({ actor: { id: 'owner-1' }, business: { id: 'business-1', name: 'Island Glow', slug: 'island-glow', description: null, phone: null, email: null, status: 'SETUP' }, membership: { id: 'owner-membership', role: 'OWNER' } })
+    settingsPageMocks.requireWorkspaceRole.mockResolvedValue({ actor: { id: 'owner-1' }, business: { id: 'business-1', name: 'Island Glow', slug: 'island-glow', description: null, phone: null, email: null, status: 'SETUP' }, membership: { id: 'owner-membership', role: 'OWNER' } })
     const { default: SettingsPage } = await import('@/app/business/settings/page')
 
     render(await SettingsPage())

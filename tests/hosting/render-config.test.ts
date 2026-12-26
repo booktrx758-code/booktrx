@@ -14,4 +14,8 @@ describe('Render production contract', () => {
     expect(source).toContain('value: "false"')
     expect(source).toContain('sync: false')
   })
+  it('pins a Node runtime supported by Next and the test toolchain', () => {
+    expect(source).toContain('key: NODE_VERSION')
+    expect(source).toContain('value: "22.22.0"')
+  })
 })

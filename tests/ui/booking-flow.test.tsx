@@ -131,7 +131,7 @@ describe('BookingFlow', () => {
   it('keeps server-rendered payment controls disabled until checkout hydrates', () => {
     const html = renderToString(<BookingFlow initialState={{ ...state, hold: { token: 'hold-1', expiresAt: '2026-08-20T13:10:00.000Z', expired: false } }} />)
 
-    expect(html).toMatch(/name="paymentChoice"[^>]*disabled=""/)
+    expect(html).toMatch(/<input(?=[^>]*name="paymentChoice")(?=[^>]*disabled="")[^>]*>/)
   })
 
   it('creates a hold after selecting live availability', async () => {

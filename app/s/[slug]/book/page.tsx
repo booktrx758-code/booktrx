@@ -6,10 +6,12 @@ export default async function BookPage({
 	params,
 	searchParams,
 }: {
-	params: { slug: string }
-	searchParams: { service?: string }
+	params: Promise<{ slug: string }>
+	searchParams: Promise<{ service?: string }>
 }) {
-	const offeringId = await resolveLegacyOfferingId(params.slug, searchParams.service, async ({ slug, legacyServiceId }) => {
+	const { slug } = await params
+	const query = await searchParams
+	const offeringId = await resolveLegacyOfferingId(slug, query.service, async ({ slug, legacyServiceId }) => {
 		const offering = await prisma.serviceOffering.findFirst({
 			where: {
 				business: { slug },
@@ -20,5 +22,5 @@ export default async function BookPage({
 		})
 		return offering?.id ?? null
 	})
-	redirect(canonicalLegacyBookingUrl(params.slug, offeringId))
+	redirect(canonicalLegacyBookingUrl(slug, offeringId))
 }

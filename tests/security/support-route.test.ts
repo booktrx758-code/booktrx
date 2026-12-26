@@ -21,7 +21,7 @@ describe('support ticket mutation authorization', () => {
     const request = new Request('https://booktrx.test/api/manager/support/ticket-1', {
       method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'CLOSED' }),
     })
-    const response = await PATCH(request as never, { params: { id: 'ticket-1' } })
+    const response = await PATCH(request as never, { params: Promise.resolve({ id: 'ticket-1' }) })
 
     expect(response.status).toBe(403)
     expect(mocks.updateTicket).not.toHaveBeenCalled()

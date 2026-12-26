@@ -10,7 +10,7 @@ describe('invitation acceptance page', () => {
   beforeEach(() => mocks.getActor.mockResolvedValue(null))
 
   it('offers safe sign-in and sign-up callbacks when no account session exists', async () => {
-    render(await InvitationPage({ params: { token: 'one-time-token' }, searchParams: {} }))
+    render(await InvitationPage({ params: Promise.resolve({ token: 'one-time-token' }), searchParams: Promise.resolve({}) }))
 
     expect(screen.getByRole('link', { name: /sign in to accept/i })).toHaveAttribute('href', '/auth/sign-in?callbackUrl=%2Finvitations%2Fone-time-token')
     expect(screen.getByRole('link', { name: /create an account/i })).toHaveAttribute('href', '/auth/signup?callbackUrl=%2Finvitations%2Fone-time-token')
@@ -19,7 +19,7 @@ describe('invitation acceptance page', () => {
   it('submits authenticated acceptance through the server action', async () => {
     mocks.getActor.mockResolvedValue({ id: 'invitee', email: 'invitee@example.com', name: 'Kai', platformRole: 'USER' })
 
-    render(await InvitationPage({ params: { token: 'one-time-token' }, searchParams: {} }))
+    render(await InvitationPage({ params: Promise.resolve({ token: 'one-time-token' }), searchParams: Promise.resolve({}) }))
 
     expect(screen.getByRole('form', { name: /accept team invitation/i })).toBeVisible()
     expect(screen.getByDisplayValue('one-time-token')).toHaveAttribute('name', 'token')

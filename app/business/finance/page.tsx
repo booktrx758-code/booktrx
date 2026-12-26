@@ -10,17 +10,18 @@ export const dynamic = 'force-dynamic'
 
 type FinanceSearchParams = { fromDate?: string; toDate?: string; locationId?: string; status?: string; paymentState?: string; page?: string }
 
-export default async function FinancePage({ searchParams }: { searchParams: FinanceSearchParams }) {
+export default async function FinancePage({ searchParams }: { searchParams: Promise<FinanceSearchParams> }) {
+  const query = await searchParams
   const context = await requireWorkspaceRole(['OWNER', 'ACCOUNTS'])
   const model = await loadFinanceLedger({
     actorId: context.actor.id,
     rawFilters: {
-      fromDate: searchParams.fromDate ?? null,
-      toDate: searchParams.toDate ?? null,
-      locationId: searchParams.locationId ?? null,
-      status: searchParams.status ?? null,
-      paymentState: searchParams.paymentState ?? null,
-      page: searchParams.page ?? null,
+      fromDate: query.fromDate ?? null,
+      toDate: query.toDate ?? null,
+      locationId: query.locationId ?? null,
+      status: query.status ?? null,
+      paymentState: query.paymentState ?? null,
+      page: query.page ?? null,
     },
   })
 

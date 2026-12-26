@@ -10,19 +10,21 @@ import { BookingFlow } from './BookingFlow'
 
 export const dynamic = 'force-dynamic'
 
-export default async function BookingPage({ params, searchParams }: { params: { businessSlug: string }; searchParams: { services?: string; hold?: string; reschedule?: string } }) {
-  const business = await getPublishedStorefront(params.businessSlug)
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ businessSlug: string }>; searchParams: Promise<{ services?: string; hold?: string; reschedule?: string }> }) {
+  const { businessSlug } = await params
+  const query = await searchParams
+  const business = await getPublishedStorefront(businessSlug)
   if (!business) {
-    const currentSlug = await getCurrentStorefrontSlug(params.businessSlug)
-    if (currentSlug) redirect(`/book/${currentSlug}${searchParams.services ? `?services=${encodeURIComponent(searchParams.services)}` : ''}`)
+    const currentSlug = await getCurrentStorefrontSlug(businessSlug)
+    if (currentSlug) redirect(`/book/${currentSlug}${query.services ? `?services=${encodeURIComponent(query.services)}` : ''}`)
     notFound()
   }
-  const selectedIds = (searchParams.services ?? '').split(',').filter(Boolean)
+  const selectedIds = (query.services ?? '').split(',').filter(Boolean)
   const validIds = business.ServiceOfferings.filter((offering) => selectedIds.includes(offering.id)).map((offering) => offering.id)
   let hold: null | { token: string; expiresAt: string; expired: boolean; segments: Array<{ offeringId: string; offeringName: string; startsAt: string; endsAt: string; locationName: string; professionalName: string | null }> } = null
   let heldOfferingIds: string[] = []
-  if (searchParams.hold) {
-    const persisted = await prisma.bookingHold.findFirst({ where: { token: searchParams.hold, businessId: business.id }, include: { Segments: { include: { offering: true, location: true, membership: { include: { user: true } } }, orderBy: { startsAt: 'asc' } } } })
+  if (query.hold) {
+    const persisted = await prisma.bookingHold.findFirst({ where: { token: query.hold, businessId: business.id }, include: { Segments: { include: { offering: true, location: true, membership: { include: { user: true } } }, orderBy: { startsAt: 'asc' } } } })
     if (persisted) {
       hold = { token: persisted.token, expiresAt: persisted.expiresAt.toISOString(), expired: Boolean(persisted.consumedAt) || persisted.expiresAt <= new Date(), segments: persisted.Segments.map((segment) => ({ offeringId: segment.offeringId, offeringName: segment.offering.name, startsAt: segment.startsAt.toISOString(), endsAt: segment.endsAt.toISOString(), locationName: segment.location.name, professionalName: segment.membership.user.name })) }
       heldOfferingIds = persisted.Segments.map((segment) => segment.offeringId)
@@ -43,5 +45,5 @@ export default async function BookingPage({ params, searchParams }: { params: { 
     ...(offering.allowFullPayment ? ['FULL' as const] : []),
     ...(offering.allowDeposit ? ['DEPOSIT' as const] : []),
     ...(offering.allowCash ? ['CASH' as const] : []),
-  ]), intakeQuestions: offering.IntakeTemplates.flatMap((assignment) => assignment.template.active ? assignment.template.Questions.map((question) => ({ id: question.id, label: question.label, type: question.type, options: question.options, required: question.required, sensitive: question.sensitive })) : []) })), professionals, selectedOfferingIds: selected, hold, authenticated: Boolean(actor), customer: actor ? { name: actor.name ?? '', email: actor.email ?? '' } : undefined, maximumAdvanceBookingDays: business.Policy?.maximumAdvanceBookingDays ?? 90, rescheduleOrderId: searchParams.reschedule }} /></div></main>
+  ]), intakeQuestions: offering.IntakeTemplates.flatMap((assignment) => assignment.template.active ? assignment.template.Questions.map((question) => ({ id: question.id, label: question.label, type: question.type, options: question.options, required: question.required, sensitive: question.sensitive })) : []) })), professionals, selectedOfferingIds: selected, hold, authenticated: Boolean(actor), customer: actor ? { name: actor.name ?? '', email: actor.email ?? '' } : undefined, maximumAdvanceBookingDays: business.Policy?.maximumAdvanceBookingDays ?? 90, rescheduleOrderId: query.reschedule }} /></div></main>
 }
