@@ -29,3 +29,9 @@ services:
         value: "false"
       - key: MONITORING_ENABLED
         value: "false"
+      - key: NEXT_PUBLIC_MONITORING_ENABLED
+        value: "false"
+      - key: SENTRY_DSN
+        sync: false
+      - key: NEXT_PUBLIC_SENTRY_DSN
+        sync: false

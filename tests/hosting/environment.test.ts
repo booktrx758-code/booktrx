@@ -59,6 +59,11 @@ describe('production environment validation', () => {
     expect(() => validateProductionEnvironment({ ...valid, MONITORING_ENABLED: 'true', OPERATIONS_WEBHOOK_URL: 'http://monitor.example.com' })).toThrow('OPERATIONS_WEBHOOK_URL')
   })
 
+  it('accepts Sentry-only monitoring and rejects a malformed Sentry DSN', () => {
+    expect(() => validateProductionEnvironment({ ...valid, MONITORING_ENABLED: 'true', SENTRY_DSN: 'https://public@sentry.example.com/1' })).not.toThrow()
+    expect(() => validateProductionEnvironment({ ...valid, MONITORING_ENABLED: 'true', SENTRY_DSN: 'not-a-url' })).toThrow('SENTRY_DSN')
+  })
+
   it('runs the validator before the production server starts', () => {
     const packageJson = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'))
     expect(packageJson.scripts.prestart).toBe('node scripts/validate-production-env.js')

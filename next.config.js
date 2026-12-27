@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const { withSentryConfig } = require('@sentry/nextjs/config')
+
 const nextConfig = {
   async headers() {
     const scriptSrc = process.env.NODE_ENV === 'development'
@@ -33,4 +35,6 @@ const nextConfig = {
   },
 }
 
-module.exports = nextConfig
+module.exports = withSentryConfig(nextConfig, {
+  silent: !process.env.CI,
+})
