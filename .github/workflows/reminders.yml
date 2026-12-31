@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      delivery_check:
+        description: Send only a test email to the Booktrx operations inbox
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: booktrx-reminders
@@ -15,11 +20,13 @@ jobs:
       - name: Process upcoming appointments
         env:
           CRON_SECRET: ${{ secrets.REMINDER_CRON_SECRET }}
+          DELIVERY_CHECK: ${{ inputs.delivery_check || false }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "Reminders disabled until REMINDER_CRON_SECRET is configured."
             exit 0
           fi
           curl --fail-with-body --silent --show-error --max-time 420 \
+            --header "X-Booktrx-Delivery-Check: $DELIVERY_CHECK" \
             --request POST --header "Authorization: Bearer $CRON_SECRET" \
             https://booktrx.com/api/operations/reminders

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
+import { sendTransactionalEmail } from '@/lib/notifications/email'
 import { runReminders } from '@/modules/notifications/reminders'
 
 export async function POST(request: Request) {
@@ -10,6 +11,15 @@ export async function POST(request: Request) {
     return new Response(null, { status: 401 })
   }
   try {
+    if (request.headers.get('x-booktrx-delivery-check') === 'true') {
+      const result = await sendTransactionalEmail({
+        to: 'booktrx758@gmail.com',
+        subject: 'Booktrx email delivery check',
+        text: 'This is a delivery test from Booktrx. No appointment was created or changed.',
+        idempotencyKey: 'booktrx-delivery-check-' + Math.floor(Date.now() / 3600000),
+      })
+      return Response.json({ deliveryCheck: result.status }, { status: result.status === 'sent' ? 200 : 503 })
+    }
     const counts = await runReminders()
     return Response.json(counts, { status: counts.failed ? 503 : 200 })
   } catch {

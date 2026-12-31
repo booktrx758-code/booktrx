@@ -1,8 +1,20 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { POST } from '@/app/api/operations/reminders/route'
+import { sendTransactionalEmail } from '@/lib/notifications/email'
 import { runReminders } from '@/modules/notifications/reminders'
 
 vi.mock('@/modules/notifications/reminders', () => ({ runReminders: vi.fn() }))
+vi.mock('@/lib/notifications/email', () => ({ sendTransactionalEmail: vi.fn() }))
+
+it('isolates the authenticated delivery check from customer mail', async () => {
+  vi.stubEnv('REMINDER_CRON_SECRET', secret)
+  const check = request(secret)
+  check.headers.set('x-booktrx-delivery-check', 'true')
+  vi.mocked(sendTransactionalEmail).mockResolvedValueOnce({ status: 'sent', id: 'test' })
+  expect((await POST(check)).status).toBe(200)
+  expect(sendTransactionalEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'booktrx758@gmail.com' }))
+  expect(runReminders).not.toHaveBeenCalled()
+})
 
 const secret = 'test-only-reminder-secret-32-bytes-long'
 const request = (key: string) => new Request('https://booktrx.test/api/operations/reminders', {
