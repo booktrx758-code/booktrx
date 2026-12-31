@@ -6,6 +6,8 @@ type CustomerOrder = {
   id: string
   status: string
   subtotalCents: number
+  cashDepositCents?: number
+  CashCollections?: {amountCents:number}[]
   dueOnlineCents: number
   dueAtAppointmentCents: number
   business: { name: string }
@@ -28,6 +30,7 @@ const appointmentTime = new Intl.DateTimeFormat('en-LC', {
 })
 
 export function CustomerBookingCard({ order, detailed = false }: { order: CustomerOrder; detailed?: boolean }) {
+  const collected = order.CashCollections?.reduce((sum,item)=>sum+item.amountCents,0) ?? 0
   return <article className="rounded-3xl border border-sand-200 bg-white p-5 shadow-sm sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -47,7 +50,7 @@ export function CustomerBookingCard({ order, detailed = false }: { order: Custom
       <div>
         <p className="text-xs uppercase tracking-wide text-cocoa-500">Total</p>
         <p className="text-lg font-bold text-cocoa-950">{formatMoney(order.subtotalCents)}</p>
-        {detailed && <p className="text-xs text-cocoa-600">Paid or due online: {formatMoney(order.dueOnlineCents)} · At appointment: {formatMoney(order.dueAtAppointmentCents)}</p>}
+        {detailed && <p className="text-xs text-cocoa-600">Paid or due online: {formatMoney(order.dueOnlineCents)} · Cash received: {formatMoney(collected)} · At appointment: {formatMoney(order.status === 'CANCELLED' ? 0 : Math.max(0,order.dueAtAppointmentCents-collected))}{order.status !== 'CANCELLED' && (order.cashDepositCents ?? 0)>collected && <span className="mt-1 block">Suggested deposit remaining · {formatMoney((order.cashDepositCents ?? 0)-collected)}</span>}</p>}
       </div>
       {!detailed && <Link href={`/profile/bookings/${order.id}`} className="rounded-full bg-cocoa-900 px-4 py-2 text-sm font-semibold text-white hover:bg-cocoa-800">View booking</Link>}
     </div>

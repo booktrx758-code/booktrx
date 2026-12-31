@@ -6,7 +6,7 @@ type Dependencies = { authorize(input: OfferingManagementInput): Promise<unknown
 const invalidOffering = () => Object.assign(new Error('INVALID_OFFERING'), { code: 'INVALID_OFFERING' })
 
 function validate(input: OfferingManagementInput) {
-  const invalidDeposit = input.allowDeposit && (!input.depositKind || input.depositValue == null || input.depositValue <= 0 || (input.depositKind === 'PERCENTAGE' && input.depositValue > 100))
+  const invalidDeposit = input.allowDeposit && (!input.depositKind || input.depositValue == null || !Number.isInteger(input.depositValue) || input.depositValue <= 0 || (input.depositKind === 'FIXED' && input.depositValue > input.priceCents) || (input.depositKind === 'PERCENTAGE' && input.depositValue > 100))
   if (!input.name.trim() || !input.category.trim() || input.durationMinutes < 1 || input.preparationMinutes < 0 || input.cleanupMinutes < 0 || input.priceCents < 0 || input.capacity < 1 || !input.locationIds.length || (!input.allowFullPayment && !input.allowDeposit && !input.allowCash) || invalidDeposit) throw invalidOffering()
 }
 

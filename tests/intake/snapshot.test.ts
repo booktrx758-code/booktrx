@@ -23,3 +23,11 @@ describe('intake snapshots', () => {
     expect(result.consentAt).toBeInstanceOf(Date)
   })
 })
+
+it('requires an actual signature and encrypts the signed name', () => {
+  const input = { questions: [{ ...questions[1], type: 'SIGNATURE', id: 'sig' }], sensitiveConsent: true, secret: 'a-secure-intake-secret' }
+  expect(() => buildIntakeSubmission({ ...input, answers: { sig: '123' } })).toThrow('INTAKE_INVALID')
+  const signed = buildIntakeSubmission({ ...input, answers: { sig: 'Jean Noël' } })
+  expect(signed.responses).toEqual({})
+  expect(decryptSensitiveIntake(signed.sensitive!, input.secret)).toEqual({ sig: 'Jean Noël' })
+})

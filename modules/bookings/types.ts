@@ -9,6 +9,7 @@ export type OfferingBookingPolicy = {
   confirmationMode: ConfirmationModeValue
   allowFullPayment: boolean
   allowDeposit: boolean
+  suggestedCashDepositCents?: number
   allowCash: boolean
   depositKind: 'FIXED' | 'PERCENTAGE' | null
   depositValue: number | null

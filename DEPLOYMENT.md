@@ -12,6 +12,7 @@ Before each public release:
 4. Run `npm run launch:check -- https://booktrx.com` from a network outside Render.
 5. Confirm error monitoring and email delivery when those integrations are enabled.
 6. Run `npm run maintenance:run` daily from a single Render cron job or equivalent scheduler.
+   Use the [appointment reminders setup](docs/appointment-reminders.md) for the independent hourly notification job.
 
 The web service is currently described as `plan: free` to match the live service without triggering billing. Upgrade it in the Render dashboard before advertising to customers; changing plans is an owner-authorized billing action.
 

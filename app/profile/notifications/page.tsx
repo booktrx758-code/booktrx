@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { saveReminderPreferences } from './actions'
 
 interface Notification {
   id: string
@@ -10,11 +11,54 @@ interface Notification {
   message: string
   read: boolean
   createdAt: string
-  data?: any
+  data?: { orderId?: string } | null
+}
+
+type Preferences = { email: boolean; inApp: boolean }
+
+function ReminderSettings({ initial }: { initial: Preferences }) {
+  const [choice, setChoice] = useState(initial)
+  const [saved, setSaved] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const changed = choice.email !== saved.email || choice.inApp !== saved.inApp
+  async function save() {
+    setSaving(true)
+    setMessage('')
+    try {
+      await saveReminderPreferences(choice.email, choice.inApp)
+      setSaved(choice)
+      setMessage('Reminder settings saved.')
+    } catch {
+      setMessage('Could not save your preferences. Please try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+  return <section aria-labelledby="reminders" className="mb-8 rounded-3xl border border-sand-200 bg-white p-5 shadow-sm sm:p-7">
+    <p className="text-xs font-bold uppercase tracking-[.16em] text-clay-600">Preferences</p>
+    <h2 className="mt-2 font-display text-3xl" id="reminders">Appointment reminders</h2>
+    <p className="mt-2 text-sm leading-relaxed text-cocoa-600">Choose where to get a reminder within 24 hours of each confirmed appointment on this account. Booking confirmations are separate.</p>
+    <div className="my-5 grid gap-3 sm:grid-cols-2">
+      {(['email', 'inApp'] as const).map(key => <label key={key} className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-sand-200 p-4 text-sm font-semibold has-[:checked]:border-clay-400 has-[:checked]:bg-clay-50">
+        {key === 'email' ? 'Email' : 'Booktrx inbox'}
+        <input type="checkbox" className="h-5 w-5 accent-clay-600" checked={choice[key]} disabled={saving}
+          onChange={event => { setChoice({ ...choice, [key]: event.target.checked }); setMessage('') }} />
+      </label>)}
+    </div>
+    <div className="flex flex-wrap items-center gap-3">
+      <button type="button" onClick={save} disabled={!changed || saving} className="rounded-full bg-cocoa-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+        {saving ? 'Saving…' : 'Save preferences'}
+      </button>
+      <p role="status" className="text-sm text-cocoa-700">{message}</p>
+    </div>
+  </section>
 }
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState<Notification[]>([])
+  const [preferences, setPreferences] = useState<Preferences | null>(null)
+  const [errorMessage, setErrorMessage] = useState('')
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -22,9 +66,11 @@ export default function NotificationsPage() {
       try {
         const response = await fetch('/api/notifications')
         const data = await response.json()
-        setNotifications(data.notifications || [])
+        if (!response.ok || !Array.isArray(data.notifications)) throw new Error()
+        setNotifications(data.notifications)
+        setPreferences(data.preferences)
       } catch (error) {
-        console.error('Failed to fetch notifications:', error)
+        setErrorMessage('Could not load notifications. Please reload and try again.')
       } finally {
         setLoading(false)
       }
@@ -35,18 +81,20 @@ export default function NotificationsPage() {
 
   const markAsRead = async (notificationId: string) => {
     try {
-      await fetch('/api/notifications', {
+      const response = await fetch('/api/notifications', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notificationId, read: true }),
       })
-      setNotifications(
-        notifications.map((n) =>
+      if (!response.ok) throw new Error()
+      setErrorMessage('')
+      setNotifications(current =>
+        current.map((n) =>
           n.id === notificationId ? { ...n, read: true } : n
         )
       )
     } catch (error) {
-      console.error('Failed to update notification:', error)
+      setErrorMessage('Could not mark this notification as read. Please try again.')
     }
   }
 
@@ -70,52 +118,56 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-cream-50 text-cocoa-950">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="border-b border-sand-200">
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <Link href="/dashboard" className="text-blue-600 hover:text-blue-700 mb-4 inline-block">
-            ← Back
+          <Link href="/profile" className="text-clay-600 hover:text-clay-700 mb-4 inline-block">
+            ← My account
           </Link>
-          <h1 className="text-3xl font-bold">Notifications</h1>
-          <p className="text-gray-600 mt-2">Stay updated with your bookings and account activity</p>
+          <h1 className="font-display text-4xl">Notifications</h1>
+          <p className="text-cocoa-600 mt-2">Stay updated with your bookings and account activity</p>
         </div>
       </div>
 
       {/* Notifications List */}
       <div className="max-w-4xl mx-auto px-6 py-8">
+        {preferences && <ReminderSettings initial={preferences} />}
+        <h2 className="mb-4 font-display text-3xl">Your inbox</h2>
+        {errorMessage && <p role="alert">{errorMessage}</p>}
         {loading ? (
           <div className="text-center py-12">
-            <p className="text-gray-500">Loading notifications...</p>
+            <p className="text-cocoa-500">Loading notifications...</p>
           </div>
-        ) : notifications.length === 0 ? (
-          <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">No notifications yet</p>
+        ) : notifications.length === 0 ? errorMessage ? null : (
+          <div className="rounded-3xl border border-sand-200 bg-white p-10 text-center shadow-soft">
+            <p className="font-display text-2xl">No notifications yet</p>
           </div>
         ) : (
           <div className="space-y-4">
             {notifications.map((notification) => (
               <div
                 key={notification.id}
-                className={`bg-white rounded-lg shadow p-4 cursor-pointer transition ${
-                  !notification.read ? 'border-l-4 border-blue-500 bg-blue-50' : ''
+                className={`bg-white rounded-2xl border border-sand-200 p-5 break-words transition ${
+                  !notification.read ? 'border-l-4 border-clay-500 bg-clay-50' : ''
                 }`}
-                onClick={() => !notification.read && markAsRead(notification.id)}
+
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-4 flex-1">
+                <div className="flex flex-col items-start justify-between gap-3 sm:flex-row">
+                  <div className="flex min-w-0 items-start gap-4 flex-1">
                     <div className="text-2xl mt-1">{getNotificationIcon(notification.type)}</div>
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <h3 className="font-semibold text-lg">{notification.title}</h3>
-                      <p className="text-gray-700 mt-1">{notification.message}</p>
-                      <p className="text-sm text-gray-500 mt-2">
+                      <p className="text-cocoa-700 mt-1">{notification.message}</p>
+                      {typeof notification.data?.orderId === 'string' && <Link href={'/profile/bookings/' + encodeURIComponent(notification.data.orderId)} className="mt-2 inline-block text-sm font-semibold text-clay-700 underline">View booking</Link>}
+                      <p className="text-sm text-cocoa-500 mt-2">
                         {new Date(notification.createdAt).toLocaleDateString()} at{' '}
                         {new Date(notification.createdAt).toLocaleTimeString()}
                       </p>
                     </div>
                   </div>
                   {!notification.read && (
-                    <div className="w-3 h-3 bg-blue-500 rounded-full mt-2"></div>
+                    <button onClick={() => markAsRead(notification.id)} className="text-sm font-semibold text-clay-700 underline">Mark as read</button>
                   )}
                 </div>
               </div>

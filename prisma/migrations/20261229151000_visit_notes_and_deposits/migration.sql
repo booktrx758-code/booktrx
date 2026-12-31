@@ -1,0 +1,13 @@
+ALTER TABLE BookingOrder ADD COLUMN cashDepositCents INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE VisitNote (
+  id VARCHAR(191) NOT NULL PRIMARY KEY,
+  orderId VARCHAR(191) NOT NULL,
+  authorId VARCHAR(191) NOT NULL,
+  ciphertext TEXT NOT NULL,
+  iv VARCHAR(32) NOT NULL,
+  tag VARCHAR(32) NOT NULL,
+  createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  INDEX VisitNote_orderId_createdAt_idx (orderId, createdAt),
+  CONSTRAINT VisitNote_orderId_fkey FOREIGN KEY (orderId) REFERENCES BookingOrder(id) ON DELETE CASCADE ON UPDATE CASCADE
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+ALTER TABLE ServiceOffering ADD COLUMN suggestedCashDepositCents INTEGER NOT NULL DEFAULT 0;

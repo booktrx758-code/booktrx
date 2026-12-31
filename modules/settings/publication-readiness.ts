@@ -1,5 +1,6 @@
 import type { BusinessRole } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { bookingAccess } from '@/modules/organizations/trial'
 import { settingsError } from './business-policy'
 
 // ---------------------------------------------------------------------------
@@ -10,7 +11,7 @@ export type ReadinessLocation = { id: string; name: string; hasHours: boolean }
 export type ReadinessService = { id: string; name: string }
 
 export type PublicationReadinessInput = {
-  business: { status: string }
+  business: { status: string; expired?: boolean }
   activeLocations: ReadinessLocation[]
   activeServices: ReadinessService[]
   qualifiedStaff: number
@@ -28,6 +29,8 @@ export type PublicationReadiness = { ready: boolean; blockers: PublicationBlocke
  */
 export function evaluatePublicationReadiness(input: PublicationReadinessInput): PublicationReadiness {
   const blockers: PublicationBlocker[] = []
+  if (input.business.expired) blockers.push({ code: 'PLAN_EXPIRED', message: 'Renew your plan to reopen bookings', href: '/business/setup' })
+  if (input.business.status === 'UNDER_REVIEW') blockers.push({ code: 'REVIEW_PENDING', message: 'Awaiting Booktrx approval', href: '/business/setup' })
 
   if (input.activeLocations.length === 0) {
     blockers.push({ code: 'NO_ACTIVE_LOCATION', message: 'Add an active location', href: '/business/locations' })
@@ -60,6 +63,7 @@ export type SettingsAuthorization = { businessId: string; role: BusinessRole }
 
 export type ReadinessFacts = {
   businessStatus: string
+  expired?: boolean
   activeLocations: ReadinessLocation[]
   activeServices: ReadinessService[]
   qualifiedStaffCount: number
@@ -80,7 +84,7 @@ export type PublicationReadinessRepository = {
 
 function toReadinessInput(facts: ReadinessFacts): PublicationReadinessInput {
   return {
-    business: { status: facts.businessStatus },
+    business: { status: facts.businessStatus, expired: facts.expired },
     activeLocations: facts.activeLocations,
     activeServices: facts.activeServices,
     qualifiedStaff: facts.qualifiedStaffCount,
@@ -150,7 +154,7 @@ export async function getPublicationReadiness(
 
 async function loadReadinessFactsFromPrisma(client: typeof prisma, businessId: string): Promise<ReadinessFacts> {
   const [business, locations, services, qualifiedStaffCount, policy] = await Promise.all([
-    client.business.findUniqueOrThrow({ where: { id: businessId }, select: { status: true } }),
+    client.business.findUniqueOrThrow({ where: { id: businessId }, select: { status: true, trialEndsAt: true, subscriptionEndsAt: true } }),
     client.location.findMany({ where: { businessId, isActive: true }, select: { id: true, name: true, _count: { select: { Hours: true } } } }),
     client.serviceOffering.findMany({ where: { businessId, active: true }, select: { id: true, name: true } }),
     client.staffQualification.count({ where: { active: true, membership: { businessId, active: true, role: 'STAFF' }, offering: { businessId, active: true }, location: { businessId, isActive: true } } }),
@@ -158,6 +162,7 @@ async function loadReadinessFactsFromPrisma(client: typeof prisma, businessId: s
   ])
   return {
     businessStatus: business.status,
+    expired: bookingAccess(business) === 'expired',
     activeLocations: locations.map((location) => ({ id: location.id, name: location.name, hasHours: location._count.Hours > 0 })),
     activeServices: services,
     qualifiedStaffCount,

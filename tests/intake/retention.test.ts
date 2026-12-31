@@ -8,12 +8,14 @@ describe('sensitive intake retention', () => {
 
   it('clears only encrypted response material older than the retention period', async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 3 })
+    const deleteMany = vi.fn()
     const result = await purgeExpiredSensitiveIntake({
       now: new Date('2026-09-24T12:00:00.000Z'),
       retentionDays: 365,
-      db: { bookingOrder: { updateMany } } as any,
+      db: { visitNote: { deleteMany }, bookingOrder: { updateMany } } as any,
     })
 
+    expect(deleteMany).toHaveBeenCalledWith({ where: { createdAt: { lt: result.cutoff } } })
     expect(result).toEqual({ purged: 3, cutoff: new Date('2025-09-24T12:00:00.000Z') })
     expect(updateMany).toHaveBeenCalledWith({
       where: { createdAt: { lt: new Date('2025-09-24T12:00:00.000Z') }, sensitiveIntakeCiphertext: { not: null } },

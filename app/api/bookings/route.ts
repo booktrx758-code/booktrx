@@ -64,6 +64,9 @@ export async function POST(request: Request) {
     }
     return NextResponse.json({ order, guestAccessToken: order.guestAccessToken }, { status: 201 })
   } catch (error) {
+    if (error instanceof Error && ['INTAKE_REQUIRED', 'INTAKE_INVALID', 'INTAKE_CONSENT_REQUIRED'].includes(error.message)) {
+      return NextResponse.json({ error: 'Please check your intake answers and consent.' }, { status: 400 })
+    }
     const response = toBookingErrorResponse(error as { code?: string })
     void reportOperationalError(error, { route: '/api/bookings', status: response.status })
     return NextResponse.json(response.body, { status: response.status })

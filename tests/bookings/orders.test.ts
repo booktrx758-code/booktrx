@@ -25,7 +25,7 @@ function memoryOrderStore(activeHold = hold): BookingOrderStore {
     getActiveHold: async () => activeHold,
     acquireHoldLock: async () => undefined,
     getOfferings: async () => [
-      { id: 'automatic', confirmationMode: 'AUTOMATIC', allowFullPayment: true, allowDeposit: false, allowCash: true, depositKind: null, depositValue: null },
+      { id: 'automatic', suggestedCashDepositCents: 1500, confirmationMode: 'AUTOMATIC', allowFullPayment: true, allowDeposit: false, allowCash: true, depositKind: null, depositValue: null },
       { id: 'manual', confirmationMode: 'MANUAL', allowFullPayment: true, allowDeposit: false, allowCash: true, depositKind: null, depositValue: null },
     ],
     revalidateHold: async () => undefined,
@@ -44,7 +44,7 @@ describe('booking orders', () => {
     const order = await createBookingOrder({ ...contact, holdToken: 'hold-1', customerId: 'customer-1', idempotencyKey: 'order-request', paymentChoice: 'CASH' }, { store: memoryOrderStore(), now: () => new Date('2026-08-20T13:00:00.000Z') })
     expect(order.status).toBe('REQUESTED')
     expect(order.segments.map((segment: any) => segment.status)).toEqual(['CONFIRMED', 'REQUESTED'])
-    expect(order).toMatchObject({ subtotalCents: 12000, dueOnlineCents: 0, dueAtAppointmentCents: 12000 })
+    expect(order).toMatchObject({ cashDepositCents: 1500, subtotalCents: 12000, dueOnlineCents: 0, dueAtAppointmentCents: 12000 })
   })
 
   const now = () => new Date('2026-08-20T13:00:00.000Z')

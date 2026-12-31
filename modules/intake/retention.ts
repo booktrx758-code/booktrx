@@ -15,5 +15,6 @@ export async function purgeExpiredSensitiveIntake(input: { now?: Date; retention
     where: { createdAt: { lt: cutoff }, sensitiveIntakeCiphertext: { not: null } },
     data: { sensitiveIntakeCiphertext: null, sensitiveIntakeIv: null, sensitiveIntakeTag: null, sensitiveIntakePurgedAt: now },
   })
+  await (input.db ?? prisma).visitNote.deleteMany({ where: { createdAt: { lt: cutoff } } })
   return { purged: result.count, cutoff }
 }

@@ -1,0 +1,25 @@
+name: Appointment reminders
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: booktrx-reminders
+  cancel-in-progress: false
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Process upcoming appointments
+        env:
+          CRON_SECRET: ${{ secrets.REMINDER_CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Reminders disabled until REMINDER_CRON_SECRET is configured."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 420 \
+            --request POST --header "Authorization: Bearer $CRON_SECRET" \
+            https://booktrx.com/api/operations/reminders

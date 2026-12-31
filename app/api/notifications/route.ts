@@ -1,12 +1,13 @@
 import { prisma } from '@/lib/prisma'
-import { getSession } from 'next-auth/react'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
 import { NextRequest, NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getSession({ req: request as any })
+    const session = await getServerSession(authOptions)
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -38,7 +39,10 @@ export async function GET(request: NextRequest) {
       },
     })
 
-    return NextResponse.json({ notifications, unreadCount })
+    return NextResponse.json({
+      notifications, unreadCount,
+      preferences: { email: user.reminderEmail, inApp: user.reminderInApp },
+    })
   } catch (error) {
     console.error('Failed to fetch notifications:', error)
     return NextResponse.json(
@@ -50,7 +54,7 @@ export async function GET(request: NextRequest) {
 
 export async function PATCH(request: NextRequest) {
   try {
-    const session = await getSession({ req: request as any })
+    const session = await getServerSession(authOptions)
     if (!session?.user?.email) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }

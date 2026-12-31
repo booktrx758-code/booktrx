@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { bookableBusiness } from '@/modules/organizations/trial'
 
 import type { PublishedOfferingFilters } from './types'
 
@@ -7,7 +8,7 @@ export function listPublishedOfferings(filters: PublishedOfferingFilters = {}) {
   return prisma.serviceOffering.findMany({
     where: {
       active: true,
-      business: { status: 'PUBLISHED' },
+      business: bookableBusiness(),
       category: filters.category,
       priceCents: {
         gte: filters.minimumPriceCents,

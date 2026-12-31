@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
+import { bookableBusiness } from '@/modules/organizations/trial'
 import type { HoldRecord } from '@/modules/scheduling/holds'
 import { acquireSchedulingLock, schedulingLockBucketAt, schedulingRequestLockKeys } from '@/modules/scheduling/locking'
 import { loadSchedulingFacts, toSchedulingSnapshot } from '@/modules/scheduling/repository'
@@ -85,7 +86,7 @@ export function createPrismaOrderStore(client: Client = prisma): BookingOrderSto
       const hold = await client.bookingHold.findUniqueOrThrow({ where: { token }, include: { Segments: true } })
       return mappedHold(hold)
     },
-    getOfferings: (ids, businessId) => client.serviceOffering.findMany({ where: { id: { in: ids }, businessId, active: true, business: { status: 'PUBLISHED' } }, select: { id: true, confirmationMode: true, allowFullPayment: true, allowDeposit: true, allowCash: true, depositKind: true, depositValue: true } }),
+    getOfferings: (ids, businessId) => client.serviceOffering.findMany({ where: { id: { in: ids }, businessId, active: true, business: bookableBusiness() }, select: { id: true, confirmationMode: true, allowFullPayment: true, allowDeposit: true, allowCash: true, suggestedCashDepositCents: true, depositKind: true, depositValue: true } }),
     revalidateHold: async (hold, now) => {
       const lockKeys = Array.from(new Set(hold.segments.flatMap((segment) => schedulingRequestLockKeys({ businessId: hold.businessId, ...segment })))).sort()
       for (const lockKey of lockKeys) {
@@ -131,7 +132,7 @@ export function createPrismaOrderStore(client: Client = prisma): BookingOrderSto
         sensitiveIntakeTag: input.intake?.sensitive?.tag,
         sensitiveConsentAt: input.intake?.consentAt,
         status: input.status,
-        subtotalCents: input.subtotalCents,
+        subtotalCents: input.subtotalCents, cashDepositCents: input.cashDepositCents ?? 0,
         dueOnlineCents: input.dueOnlineCents,
         dueAtAppointmentCents: input.dueAtAppointmentCents,
         paymentChoice: input.paymentChoice,
@@ -174,7 +175,8 @@ export async function getCustomerOrder(
   const order = await reader.findFirst({
     where: { id: input.orderId, customerId: input.customerId },
     include: {
-      business: true,
+      business: {include:{Policy:true}},
+      CashCollections: {select:{amountCents:true}},
       Segments: {
         include: { offering: true, location: true, membership: { include: { user: true } } },
         orderBy: { startsAt: 'asc' },

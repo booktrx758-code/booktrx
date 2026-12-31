@@ -11,7 +11,7 @@ function money(cents: number) {
   return `EC$${(cents / 100).toFixed(2)}`
 }
 
-export function CashCollectionForm({ orderId, cashRemainingCents, action }: { orderId: string; cashRemainingCents: number; action: CashCollectionAction }) {
+export function CashCollectionForm({ deposit, orderId, cashRemainingCents, action }: { deposit?: number; orderId: string; cashRemainingCents: number; action: CashCollectionAction }) {
   const [pending, setPending] = useState(false)
   const [result, setResult] = useState<CashCollectionActionResult | null>(null)
   // Generated once per logical attempt, not inside submit(). It is only
@@ -52,7 +52,7 @@ export function CashCollectionForm({ orderId, cashRemainingCents, action }: { or
   }
 
   return <form aria-label={`Record cash collected for order ${orderId}`} onSubmit={submit} className="space-y-3">
-    <Field required id={`cash-amount-${orderId}`} name="amount" label="Amount collected (XCD)" type="number" min="0.01" max={(cashRemainingCents / 100).toFixed(2)} step="0.01" help={`Remaining due: ${money(cashRemainingCents)}.`} />
+    <Field required id={`cash-amount-${orderId}`} name="amount" defaultValue={deposit ? (deposit / 100).toFixed(2) : undefined} label="Amount collected (XCD)" type="number" min="0.01" max={(cashRemainingCents / 100).toFixed(2)} step="0.01" help={`Remaining due: ${money(cashRemainingCents)}.`} />
     <Button type="submit" disabled={pending}>{pending ? 'Recording…' : 'Record cash collected'}</Button>
     {result ? result.ok === true
       ? <p role="status" className="text-sm font-semibold text-success">Recorded. Remaining due: {money(result.cashRemainingCents)}.</p>

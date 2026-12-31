@@ -63,7 +63,7 @@ export function LocationCard({ role, location, updateAction, hoursAction, active
   const [active, setActive] = useState(location.isActive)
   useEffect(() => setActive(location.isActive), [location.isActive])
   return (
-    <article className="space-y-5 rounded-3xl border border-sand-200 bg-white p-5 shadow-sm sm:p-6">
+    <article className="min-w-0 break-words space-y-5 rounded-3xl border border-sand-200 bg-white p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.16em] text-clay-600">/{location.slug}</p>
@@ -81,7 +81,7 @@ export function LocationCard({ role, location, updateAction, hoursAction, active
       </div>
       <div>
         <h3 className="text-sm font-bold uppercase tracking-[.12em] text-cocoa-700">Opening hours</h3>
-        <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+        <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2 lg:grid-cols-1">
           {weekdays.map((day, weekday) => {
             const hour = location.hours.find((item) => item.weekday === weekday)
             return <div key={day} className="flex justify-between gap-3"><dt className="font-semibold">{day}</dt><dd className="text-cocoa-600">{hour ? `${clockValue(hour.startMinute)} – ${clockValue(hour.endMinute)}` : 'Closed'}</dd></div>
@@ -90,7 +90,7 @@ export function LocationCard({ role, location, updateAction, hoursAction, active
       </div>
       {editable ? <>
         <ActiveControl location={location} active={active} action={activeAction} onChanged={setActive} />
-        <details open className="rounded-2xl border border-sand-200 p-4">
+        <details className="rounded-2xl border border-sand-200 p-4">
           <summary className="cursor-pointer font-semibold text-cocoa-900">Edit location and hours</summary>
           <div className="mt-4 space-y-5">
             <LocationEditor mode="edit" location={location} action={updateAction} />

@@ -1,8 +1,9 @@
 import { prisma } from '@/lib/prisma'
+import { bookableBusiness, bookingAccess } from '@/modules/organizations/trial'
 
 export function getPublishedStorefront(slug: string) {
   return prisma.business.findFirst({
-    where: { slug, status: 'PUBLISHED' },
+    where: { slug, ...bookableBusiness() },
     include: {
       Policy: true,
       Locations: { where: { isActive: true }, orderBy: { name: 'asc' } },
@@ -16,6 +17,6 @@ export function getPublishedStorefront(slug: string) {
 }
 
 export async function getCurrentStorefrontSlug(previousSlug: string) {
-  const redirect = await prisma.storefrontSlugRedirect.findUnique({ where: { oldSlug: previousSlug }, include: { business: { select: { slug: true, status: true } } } })
-  return redirect?.business.status === 'PUBLISHED' ? redirect.business.slug : null
+  const redirect = await prisma.storefrontSlugRedirect.findUnique({ where: { oldSlug: previousSlug }, include: { business: { select: { slug: true, status: true, trialEndsAt: true, subscriptionEndsAt: true } } } })
+  return redirect?.business.status === 'PUBLISHED' && bookingAccess(redirect.business) !== 'expired' ? redirect.business.slug : null
 }

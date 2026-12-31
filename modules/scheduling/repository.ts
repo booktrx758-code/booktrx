@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
+import { bookingAccess } from '@/modules/organizations/trial'
 
 import type { SchedulingSnapshot } from './validation'
 
@@ -16,7 +17,7 @@ export async function loadSchedulingFacts(input: {
   excludeHoldToken?: string
 }, client: SchedulingClient = prisma, now = new Date()) {
   const [location, offerings, qualifications, schedules, timeOff, segments, holds] = await Promise.all([
-    client.location.findFirstOrThrow({ where: { id: input.locationId, businessId: input.businessId, isActive: true }, include: { Hours: true, business: { select: { status: true, Policy: { select: { minimumNoticeMinutes: true, maximumAdvanceBookingDays: true } } } } } }),
+    client.location.findFirstOrThrow({ where: { id: input.locationId, businessId: input.businessId, isActive: true }, include: { Hours: true, business: { select: { status: true, trialEndsAt: true, subscriptionEndsAt: true, Policy: { select: { minimumNoticeMinutes: true, maximumAdvanceBookingDays: true } } } } } }),
     client.serviceOffering.findMany({ where: { id: { in: input.offeringIds }, businessId: input.businessId, active: true, Locations: { some: { locationId: input.locationId, active: true, location: { businessId: input.businessId, isActive: true } } } } }),
     client.staffQualification.findMany({
       where: {
@@ -32,14 +33,15 @@ export async function loadSchedulingFacts(input: {
     client.bookingSegment.findMany({ where: { membershipId: { in: input.membershipIds }, order: { businessId: input.businessId }, occupiedStartsAt: { lt: input.rangeEnd }, occupiedEndsAt: { gt: input.rangeStart }, status: { in: ['REQUESTED', 'CONFIRMED', 'IN_PROGRESS'] } } }),
     client.bookingHoldSegment.findMany({ where: { membershipId: { in: input.membershipIds }, occupiedStartsAt: { lt: input.rangeEnd }, occupiedEndsAt: { gt: input.rangeStart }, hold: { businessId: input.businessId, expiresAt: { gt: now }, consumedAt: null, token: input.excludeHoldToken ? { not: input.excludeHoldToken } : undefined } } }),
   ])
-  return { location, offerings, qualifications, schedules, timeOff, segments, holds }
+  const available = location.business.status === 'PUBLISHED' && bookingAccess(location.business, now) !== 'expired'
+  return { location, offerings: available ? offerings : [], qualifications, schedules, timeOff, segments, holds }
 }
 
 export function toSchedulingSnapshot(facts: Awaited<ReturnType<typeof loadSchedulingFacts>>): SchedulingSnapshot {
   const membershipIds = Array.from(new Set(facts.qualifications.map((item) => item.membershipId)))
   return {
     businessId: facts.location.businessId,
-    businessPublished: facts.location.business.status === 'PUBLISHED',
+    businessPublished: facts.location.business.status === 'PUBLISHED' && bookingAccess(facts.location.business) !== 'expired',
     bookingPolicy: facts.location.business.Policy ?? { minimumNoticeMinutes: 60, maximumAdvanceBookingDays: 90 },
     location: {
       id: facts.location.id,

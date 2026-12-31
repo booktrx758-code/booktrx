@@ -39,9 +39,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   if (unavailableForStaging) {
     return <main className="min-h-screen bg-cream-100 px-5 py-16 sm:px-8"><section className="mx-auto max-w-2xl rounded-3xl border border-sand-200 bg-cream-50 p-7 text-center sm:p-10"><p className="text-xs font-bold uppercase tracking-[.18em] text-clay-600">Cash-only staging</p><h1 className="mt-3 font-display text-4xl text-cocoa-950">This service is not available to book yet</h1><p className="mt-4 leading-7 text-cocoa-600">Online payments are not active in this preview, and this service does not accept cash at the appointment.</p><Link href={`/s/${business.slug}`} className="mt-7 inline-flex rounded-full bg-cocoa-900 px-6 py-3 text-sm font-semibold text-white">Choose another service</Link></section></main>
   }
+  const services = business.ServiceOfferings.filter(service => selected.includes(service.id))
+  const deposit = services.reduce((sum,service) => sum + Math.min(service.priceCents,service.suggestedCashDepositCents),0)
+  const cancellation = Math.max((business.Policy?.cancellationNoticeHours ?? 0)*60,...services.map(service=>service.cancellationLeadMin))
+  const move = business.Policy ? business.Policy.reschedulingNoticeHours*60 : cancellation
+  const duration = (minutes:number) => minutes % 60 ? minutes+' min' : minutes/60+' hr'
   const actor = await getActor()
   const professionals = Array.from(new Map(business.ServiceOfferings.flatMap((offering) => offering.Qualifications.map((qualification) => [qualification.membership.id, { id: qualification.membership.id, name: qualification.membership.user.name }] as const))).values())
-  return <main className="min-h-screen bg-cream-100 px-5 py-8 sm:px-8 sm:py-12"><div className="mx-auto max-w-7xl"><Link href={`/s/${business.slug}`} className="text-sm font-semibold text-clay-600">← Back to {business.name}</Link><header className="mb-8 mt-7"><p className="text-xs font-bold uppercase tracking-[.18em] text-clay-600">Secure booking</p><h1 className="mt-3 font-display text-4xl text-cocoa-950 sm:text-5xl">Plan your visit to {business.name}</h1></header><BookingFlow initialState={{ businessId: business.id, businessSlug: business.slug, businessName: business.name, locations: business.Locations.map((location) => ({ id: location.id, name: location.name })), offerings: business.ServiceOfferings.map((offering) => ({ id: offering.id, name: offering.name, durationMinutes: offering.durationMinutes, priceCents: offering.priceCents, currency: offering.currency, paymentChoices: checkoutPaymentChoices([
+  return <main className="min-h-screen bg-cream-100 px-5 py-8 sm:px-8 sm:py-12"><div className="mx-auto max-w-7xl"><Link href={`/s/${business.slug}`} className="text-sm font-semibold text-clay-600">← Back to {business.name}</Link><header className="mb-8 mt-7"><p className="text-xs font-bold uppercase tracking-[.18em] text-clay-600">Secure booking</p><h1 className="mt-3 font-display text-4xl text-cocoa-950 sm:text-5xl">Plan your visit to {business.name}</h1></header><aside className="mb-6 space-y-1 rounded-2xl border border-sand-200 bg-white p-5 text-sm text-cocoa-700">
+    <h2 className="font-bold">Booking policy</h2>
+    <p>Minimum notice · Cancel {duration(cancellation)} · Reschedule {duration(move)}</p>
+    <p>{business.Policy?.cancellationPolicyText}</p>
+    {deposit > 0 && !query.reschedule && <p>Suggested cash deposit · EC${(deposit/100).toFixed(2)} in person. This goes toward your total. No online charge.</p>}
+  </aside><BookingFlow initialState={{ businessId: business.id, businessSlug: business.slug, businessName: business.name, locations: business.Locations.map((location) => ({ id: location.id, name: location.name })), offerings: business.ServiceOfferings.map((offering) => ({ id: offering.id, name: offering.name, durationMinutes: offering.durationMinutes, priceCents: offering.priceCents, currency: offering.currency, paymentChoices: checkoutPaymentChoices([
     ...(offering.allowFullPayment ? ['FULL' as const] : []),
     ...(offering.allowDeposit ? ['DEPOSIT' as const] : []),
     ...(offering.allowCash ? ['CASH' as const] : []),

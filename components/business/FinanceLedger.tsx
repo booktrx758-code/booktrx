@@ -34,9 +34,10 @@ function CollectionControl({ row, role, action }: { row: FinanceLedgerRow; role:
   // offering to collect more cash that is not due.
   if (row.cashRemainingCents < 0) return <p className="text-xs font-semibold text-danger">Overcollected by {moneySigned(Math.abs(row.cashRemainingCents))}. No further cash is due.</p>
   if (row.cashRemainingCents === 0) return <p className="text-xs font-semibold text-cocoa-500">No cash due.</p>
+  const deposit = Math.min(row.cashRemainingCents, Math.max(0,(row.cashDepositCents ?? 0) - row.cashCollectedCents))
   return <details className="rounded-xl border border-sand-200 p-3">
     <summary className="cursor-pointer text-sm font-semibold text-cocoa-900">Record cash collected</summary>
-    <div className="mt-3"><CashCollectionForm orderId={row.orderId} cashRemainingCents={row.cashRemainingCents} action={action} /></div>
+    <div className="mt-3">{deposit > 0 && <p className="mb-3 text-sm text-clay-700">Suggested deposit · {moneySigned(deposit)}. Enter only cash received.</p>}<CashCollectionForm key={row.cashRemainingCents} deposit={deposit} orderId={row.orderId} cashRemainingCents={row.cashRemainingCents} action={action} /></div>
   </details>
 }
 

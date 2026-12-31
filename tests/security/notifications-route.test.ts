@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => ({
   updateNotifications: vi.fn(),
 }))
 
-vi.mock('next-auth/react', () => ({ getSession: mocks.getSession }))
+vi.mock('@/lib/auth', () => ({ authOptions: {} }))
+vi.mock('next-auth', () => ({ getServerSession: mocks.getSession }))
 vi.mock('@/lib/prisma', () => ({ prisma: {
   user: { findUnique: mocks.findUser },
   notification: { update: mocks.updateNotification, updateMany: mocks.updateNotifications },

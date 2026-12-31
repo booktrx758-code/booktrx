@@ -18,6 +18,8 @@ interface SupportTicket {
 
 export default function SupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([])
+  const [guest, setGuest] = useState(false)
+  const [errorMessage, setErrorMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [formData, setFormData] = useState({
@@ -28,24 +30,31 @@ export default function SupportPage() {
   })
   const [submitting, setSubmitting] = useState(false)
 
-  useEffect(() => {
-    fetchTickets()
-  }, [])
-
   const fetchTickets = async () => {
     try {
       const response = await fetch('/api/support')
       const data = await response.json()
-      setTickets(data || [])
+      if (response.status === 401) {
+        setGuest(true)
+        setErrorMessage('Sign in to view your tickets or contact support.')
+        return
+      }
+      if (!response.ok || !Array.isArray(data)) throw new Error()
+      setTickets(data)
     } catch (error) {
-      console.error('Failed to fetch support tickets:', error)
+      setErrorMessage('Unable to load support tickets. Please reload and try again.')
     } finally {
       setLoading(false)
     }
   }
 
+  useEffect(() => {
+    void fetchTickets()
+  }, [])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setErrorMessage('')
     setSubmitting(true)
 
     try {
@@ -55,19 +64,18 @@ export default function SupportPage() {
         body: JSON.stringify(formData),
       })
 
-      if (response.ok) {
-        const newTicket = await response.json()
-        setTickets([newTicket, ...tickets])
-        setFormData({
-          subject: '',
-          message: '',
-          priority: 'MEDIUM',
-          spaId: '',
-        })
-        setShowForm(false)
-      }
+      if (!response.ok) throw new Error()
+      const newTicket = await response.json()
+      setTickets([newTicket, ...tickets])
+      setFormData({
+        subject: '',
+        message: '',
+        priority: 'MEDIUM',
+        spaId: '',
+      })
+      setShowForm(false)
     } catch (error) {
-      console.error('Failed to create support ticket:', error)
+      setErrorMessage('Unable to send your ticket. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -82,9 +90,9 @@ export default function SupportPage() {
       case 'RESOLVED':
         return 'bg-green-100 text-green-800'
       case 'CLOSED':
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 text-cocoa-800'
       default:
-        return 'bg-gray-100 text-gray-800'
+        return 'bg-gray-100 text-cocoa-800'
     }
   }
 
@@ -97,30 +105,31 @@ export default function SupportPage() {
       case 'LOW':
         return 'text-green-600'
       default:
-        return 'text-gray-600'
+        return 'text-cocoa-600'
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-cream-50 text-cocoa-950">
       {/* Header */}
-      <div className="bg-white border-b">
+      <div className="border-b border-sand-200">
         <div className="max-w-4xl mx-auto px-6 py-8">
-          <Link href="/dashboard" className="text-blue-600 hover:text-blue-700 mb-4 inline-block">
-            ← Back
+          <Link href="/profile" className="text-clay-600 hover:text-clay-700 mb-4 inline-block">
+            ← My account
           </Link>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-4 items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold">Support & Help</h1>
-              <p className="text-gray-600 mt-2">Get help with your bookings and account</p>
+              <h1 className="font-display text-4xl">Support & Help</h1>
+              <p className="text-cocoa-600 mt-2">Get help with your bookings and account</p>
             </div>
-            <button
+            {!loading && !guest && <button
               onClick={() => setShowForm(!showForm)}
-              className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700"
+              className="bg-cocoa-900 text-white px-6 py-2 rounded-lg hover:bg-clay-700"
             >
               {showForm ? 'Cancel' : 'Create Ticket'}
-            </button>
+            </button>}
           </div>
+          {errorMessage && <p role="alert" className="mt-4">{errorMessage} {guest && <Link className="font-bold underline" href="/auth/sign-in?callbackUrl=/support">Sign in</Link>}</p>}
         </div>
       </div>
 
@@ -137,7 +146,7 @@ export default function SupportPage() {
                   value={formData.subject}
                   onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                   placeholder="Brief description of your issue"
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-clay-500"
                 />
               </div>
 
@@ -146,7 +155,7 @@ export default function SupportPage() {
                 <select
                   value={formData.priority}
                   onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-clay-500"
                 >
                   <option value="LOW">Low</option>
                   <option value="MEDIUM">Medium</option>
@@ -162,14 +171,14 @@ export default function SupportPage() {
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   placeholder="Describe your issue in detail..."
                   rows={5}
-                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-clay-500"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                className="w-full bg-cocoa-900 text-white py-2 rounded-lg hover:bg-clay-700 disabled:opacity-50"
               >
                 {submitting ? 'Submitting...' : 'Submit Support Ticket'}
               </button>
@@ -182,12 +191,12 @@ export default function SupportPage() {
       <div className="max-w-4xl mx-auto px-6 py-8">
         {loading ? (
           <div className="text-center py-12">
-            <p className="text-gray-500">Loading support tickets...</p>
+            <p className="text-cocoa-500">Loading support tickets...</p>
           </div>
-        ) : tickets.length === 0 ? (
+        ) : errorMessage ? null : tickets.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-lg shadow">
-            <p className="text-gray-500 text-lg">No support tickets yet</p>
-            <p className="text-gray-400 mt-2">Create one to get help from our support team</p>
+            <p className="text-cocoa-500 text-lg">No support tickets yet</p>
+            <p className="text-cocoa-400 mt-2">Create one to get help from our support team</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -197,7 +206,7 @@ export default function SupportPage() {
                   <div>
                     <h3 className="font-semibold text-lg">{ticket.subject}</h3>
                     {ticket.spa && (
-                      <p className="text-sm text-gray-600 mt-1">Related to: {ticket.spa.name}</p>
+                      <p className="text-sm text-cocoa-600 mt-1">Related to: {ticket.spa.name}</p>
                     )}
                   </div>
                   <div className="flex gap-2">
@@ -210,9 +219,9 @@ export default function SupportPage() {
                   </div>
                 </div>
 
-                <p className="text-gray-700 mb-4">{ticket.message}</p>
+                <p className="text-cocoa-700 mb-4">{ticket.message}</p>
 
-                <div className="flex items-center justify-between text-sm text-gray-500">
+                <div className="flex items-center justify-between text-sm text-cocoa-500">
                   <span>Created: {new Date(ticket.createdAt).toLocaleDateString()}</span>
                   <span>Updated: {new Date(ticket.updatedAt).toLocaleDateString()}</span>
                 </div>

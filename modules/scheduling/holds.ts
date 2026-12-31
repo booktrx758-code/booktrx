@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Prisma } from '@prisma/client'
 
 import { prisma } from '@/lib/prisma'
+import { bookableBusiness } from '@/modules/organizations/trial'
 
 import { acquireSchedulingLock, schedulingLockBucketAt, schedulingRequestLockKeys } from './locking'
 import { loadSchedulingFacts, toSchedulingSnapshot } from './repository'
@@ -200,7 +201,7 @@ const createPrismaHoldStore = (client: HoldPrismaClient): HoldStore => ({
     const membershipIds = Array.from(new Set(input.segments.map((segment) => segment.membershipId)))
     const [location, offerings, qualifications] = await Promise.all([
       client.location.findFirst({
-        where: { id: input.locationId, businessId: input.businessId, isActive: true, business: { status: 'PUBLISHED' } },
+        where: { id: input.locationId, businessId: input.businessId, isActive: true, business: bookableBusiness() },
         select: { id: true },
       }),
       client.serviceOffering.findMany({

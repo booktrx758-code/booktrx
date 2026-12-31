@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { prisma } from '@/lib/prisma'
-import { canCustomerCancel, canCustomerReschedule } from '@/modules/bookings/policies'
+import { noticeMinutes, canCustomerCancel, canCustomerReschedule } from '@/modules/bookings/policies'
 import { requireActor } from '@/modules/identity/session'
 
 export type CustomerBookingActionResult = { ok: true } | { ok: false; error: string }
@@ -16,7 +16,7 @@ export async function cancelBookingAction(formData: FormData): Promise<CustomerB
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.bookingOrder.findFirst({
       where: { id: orderId, customerId: actor.id },
-      include: { Segments: { include: { offering: true } } },
+      include: { business: {select:{Policy:true}}, Segments: { include: { offering: true } } },
     })
     if (!order) return { ok: false as const, error: 'Booking not found.' }
 
@@ -25,9 +25,9 @@ export async function cancelBookingAction(formData: FormData): Promise<CustomerB
       status: segment.status,
       startsAt: segment.startsAt,
       now,
-      leadMinutes: segment.offering.cancellationLeadMin,
+      leadMinutes: noticeMinutes(segment.offering.cancellationLeadMin, order.business?.Policy, 'cancel'),
     }))
-    if (!cancellable.length) return { ok: false as const, error: 'This booking can no longer be cancelled online.' }
+    if (!cancellable.length || cancellable.length !== order.Segments.filter(segment => segment.status !== 'CANCELLED').length) return { ok: false as const, error: 'This booking can no longer be cancelled online.' }
 
     await tx.bookingSegment.updateMany({
       where: { id: { in: cancellable.map((segment) => segment.id) } },
@@ -54,14 +54,14 @@ export async function rescheduleBookingAction(formData: FormData): Promise<Custo
   const result = await prisma.$transaction(async (tx) => {
     const order = await tx.bookingOrder.findFirst({
       where: { id: orderId, customerId: actor.id },
-      include: { Segments: { include: { offering: true }, orderBy: { startsAt: 'asc' } } },
+      include: { business: {select:{Policy:true}}, Segments: { include: { offering: true }, orderBy: { startsAt: 'asc' } } },
     })
     if (!order) return { ok: false as const, error: 'Booking not found.' }
     if (!order.Segments.length || order.Segments.some((segment) => !canCustomerReschedule({
       status: segment.status,
       startsAt: segment.startsAt,
       now: new Date(),
-      leadMinutes: segment.offering.cancellationLeadMin,
+      leadMinutes: noticeMinutes(segment.offering.cancellationLeadMin, order.business?.Policy, 'reschedule'),
     }))) return { ok: false as const, error: 'This booking can no longer be rescheduled online.' }
 
     const hold = await tx.bookingHold.findFirst({

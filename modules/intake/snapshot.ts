@@ -1,3 +1,4 @@
+import { validAnswer } from './validate'
 import { encryptSensitiveIntake } from './encryption'
 
 export type IntakeQuestionDefinition = {
@@ -19,6 +20,7 @@ export function buildIntakeSubmission(input: {
   const questions = Array.from(new Map(input.questions.map((question) => [question.id, question])).values())
   for (const question of questions) {
     if (question.required && !input.answers[question.id]?.trim()) throw new Error('INTAKE_REQUIRED')
+    if (!validAnswer(question, input.answers[question.id])) throw new Error('INTAKE_INVALID')
   }
   const sensitiveQuestions = questions.filter((question) => question.sensitive && input.answers[question.id]?.trim())
   if (sensitiveQuestions.length && !input.sensitiveConsent) throw new Error('INTAKE_CONSENT_REQUIRED')

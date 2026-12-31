@@ -15,6 +15,7 @@ type CreatedOrder = {
   intake?: CreateOrderInput['intake']
   holdToken: string
   status: OrderStatus
+  cashDepositCents?: number
   subtotalCents: number
   dueOnlineCents: number
   dueAtAppointmentCents: number
@@ -90,7 +91,11 @@ export async function createBookingOrder(
       secret: dependencies.guestAccessSecret ?? '',
     })
     if (!await store.consumeHoldIfActive(hold.token, now)) throw Object.assign(new Error('HOLD_EXPIRED'), { code: 'HOLD_EXPIRED' })
-    const order = await store.create({ idempotencyKey: input.idempotencyKey, holdToken: hold.token, businessId: hold.businessId, customerId: input.customerId ?? null, customerName: input.customerName, customerEmail: input.customerEmail, customerPhone: input.customerPhone, intake: input.intake, status, subtotalCents, dueOnlineCents: amounts.dueOnlineCents, dueAtAppointmentCents: amounts.dueAtAppointmentCents, paymentChoice: input.paymentChoice, paymentRequest, guestAccess: guestAccess ? { tokenHash: guestAccess.tokenHash, expiresAt: guestAccess.expiresAt } : null, segments })
+    const cashDepositCents = input.paymentChoice === 'CASH' ? hold.segments.reduce((sum, segment) => {
+      const suggestion = offerings.find(item => item.id === segment.offeringId)?.suggestedCashDepositCents ?? 0
+      return sum + Math.min(segment.priceCents, Math.max(0, suggestion))
+    }, 0) : 0
+    const order = await store.create({ idempotencyKey: input.idempotencyKey, holdToken: hold.token, businessId: hold.businessId, customerId: input.customerId ?? null, customerName: input.customerName, customerEmail: input.customerEmail, customerPhone: input.customerPhone, intake: input.intake, status, subtotalCents, cashDepositCents, dueOnlineCents: amounts.dueOnlineCents, dueAtAppointmentCents: amounts.dueAtAppointmentCents, paymentChoice: input.paymentChoice, paymentRequest, guestAccess: guestAccess ? { tokenHash: guestAccess.tokenHash, expiresAt: guestAccess.expiresAt } : null, segments })
     return { ...order, guestAccessToken: guestAccess?.token ?? null }
   })
 }

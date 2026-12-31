@@ -62,6 +62,9 @@ describe('location management roles and summaries', () => {
     expect(within(addForm).getByLabelText(/^phone/i)).toBeVisible()
     expect(within(addForm).getByLabelText(/^email/i)).toBeVisible()
 
+    const editor = screen.getByText('Edit location and hours')
+    expect(editor.closest('details')).not.toHaveAttribute('open')
+    fireEvent.click(editor)
     for (const day of ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) {
       expect(screen.getByRole('group', { name: day })).toBeVisible()
     }

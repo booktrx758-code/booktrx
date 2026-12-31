@@ -17,10 +17,11 @@ export function LocationManagement({ role, locations, actions }: { role: Busines
   return (
     <div className="space-y-8">
       {!editable ? <p className="rounded-2xl border border-sand-200 bg-sand-50 px-4 py-3 text-sm font-semibold text-cocoa-700">You have read-only access to your assigned locations.</p> : null}
-      <div className="grid gap-5 lg:grid-cols-2">
+      {editable && <a className="inline-block rounded-full bg-cocoa-900 px-5 py-3 text-sm font-semibold text-white" href="#new-location">Jump to add location</a>}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         {locations.map((location) => <LocationCard key={location.id} role={role} location={location} updateAction={actions.updateLocation} hoursAction={actions.setHours} activeAction={actions.setActive} />)}
       </div>
-      {editable ? <LocationEditor mode="create" action={actions.createLocation} /> : null}
+      {editable ? <div id="new-location"><LocationEditor mode="create" action={actions.createLocation} /></div> : null}
     </div>
   )
 }

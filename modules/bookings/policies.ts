@@ -6,3 +6,8 @@ export function canCustomerCancel(input: { status: SegmentStatus; startsAt: Date
 }
 
 export const canCustomerReschedule = canCustomerCancel
+
+export function noticeMinutes(serviceMinutes: number, policy: { cancellationNoticeHours: number; reschedulingNoticeHours: number } | null | undefined, change: 'cancel' | 'reschedule') {
+  if (!policy) return serviceMinutes
+  return change === 'cancel' ? Math.max(serviceMinutes, policy.cancellationNoticeHours * 60) : policy.reschedulingNoticeHours * 60
+}

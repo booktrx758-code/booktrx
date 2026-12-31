@@ -36,7 +36,7 @@ test('customer signs in from a held single-service CASH checkout and opens the b
   await page.getByRole('button', { name: /continue to date/i }).click()
   const datePicker = page.getByLabel('Date')
   await expect(datePicker).toBeEnabled({ timeout: 60_000 })
-  await datePicker.selectOption({ index: 1 })
+  await datePicker.selectOption({ index: 3 }) // Outside the seeded 24-hour cancellation window.
   await page.getByRole('button', { name: /\d{1,2}:\d{2}/ }).first().click()
   await expect(page.getByText('Time reserved for 10 minutes.')).toBeVisible({ timeout: 60_000 })
   await page.getByRole('button', { name: /continue to details/i }).click()

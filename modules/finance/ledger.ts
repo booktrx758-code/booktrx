@@ -68,6 +68,7 @@ export type FinanceLedgerRow = {
   locationName: string
   status: string
   paymentChoice: PaymentChoice
+  cashDepositCents?: number
   subtotalCents: number
   bookedCents: number
   cancelledCents: number
@@ -110,6 +111,7 @@ type RawFinanceOrder = {
   id: string
   status: string
   paymentChoice: PaymentChoice
+  cashDepositCents?: number
   subtotalCents: number
   createdAt: Date
   customerName: string | null
@@ -136,7 +138,7 @@ async function queryFinanceOrders(context: FinanceContext, filters: FinanceFilte
       Segments: { some: { locationId: { in: scopeLocationIds }, ...dateFilter }, none: { locationId: { notIn: authorizedLocationIds } } },
     },
     select: {
-      id: true, status: true, paymentChoice: true, subtotalCents: true, createdAt: true, customerName: true,
+      id: true, status: true, paymentChoice: true, subtotalCents: true, cashDepositCents:true, createdAt: true, customerName: true,
       customer: { select: { name: true } },
       PaymentRequest: { select: { status: true, amountCents: true } },
       Segments: { select: { locationId: true, status: true, priceCents: true, offering: { select: { depositKind: true, depositValue: true } } } },
@@ -163,7 +165,7 @@ function buildRow(order: RawFinanceOrder, locations: FinanceLocationOption[]): F
     locationName: locations.find((location) => location.id === locationId)?.name ?? 'Unassigned location',
     status: order.status,
     paymentChoice: order.paymentChoice,
-    subtotalCents: order.subtotalCents,
+    subtotalCents: order.subtotalCents, cashDepositCents: order.cashDepositCents ?? 0,
     bookedCents: classification.bookedCents,
     cancelledCents: classification.cancelledCents,
     cashDueCents: classification.cashDueCents,

@@ -1,5 +1,8 @@
 'use client'
 
+import { validAnswer } from '@/modules/intake/validate'
+import { SignatureField } from '@/components/booking/SignatureField'
+
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
@@ -66,7 +69,7 @@ export function BookingFlow({ initialState }: { initialState: CheckoutState }) {
   const confirmationIdempotencyKeyRef = useRef<string | null>(null)
   const offerings = initialState.offerings.filter((offering) => initialState.selectedOfferingIds.includes(offering.id))
   const intakeQuestions = Array.from(new Map(offerings.flatMap((offering) => offering.intakeQuestions ?? []).map((question) => [question.id, question])).values())
-  const intakeComplete = intakeQuestions.every((question) => !question.required || Boolean(intakeAnswers[question.id]?.trim()))
+  const intakeComplete = intakeQuestions.every((question) => validAnswer(question, intakeAnswers[question.id]))
     && (!intakeQuestions.some((question) => question.sensitive && intakeAnswers[question.id]?.trim()) || sensitiveConsent)
   const paymentChoices = offerings.reduce<string[]>((choices, offering, index) => index === 0 ? [...offering.paymentChoices] : choices.filter((choice) => offering.paymentChoices.includes(choice)), [])
   useEffect(() => { setHydrated(true) }, [])
@@ -201,11 +204,26 @@ function AppointmentDetails({ segments }: { segments: HeldAppointmentSegment[] }
 function IntakeFields({ questions, answers, onAnswer, sensitiveConsent, onConsent }: { questions: IntakeQuestion[]; answers: Record<string, string>; onAnswer: (id: string, value: string) => void; sensitiveConsent: boolean; onConsent: (value: boolean) => void }) {
   if (!questions.length) return null
   const hasSensitiveAnswer = questions.some((question) => question.sensitive && answers[question.id]?.trim())
-  return <fieldset className="mt-7 rounded-2xl border border-sand-200 bg-white p-5"><legend className="px-2 font-display text-2xl text-cocoa-950">Service intake</legend><p className="mb-4 text-sm text-cocoa-600">These answers help the business prepare for your appointment.</p><div className="grid gap-4">{questions.map((question) => {
+  return <fieldset className="mt-7 min-w-0 break-words rounded-2xl border border-sand-200 bg-white p-5"><legend className="px-2 font-display text-2xl text-cocoa-950">Service intake</legend><p className="mb-4 text-sm text-cocoa-600">These answers help the business prepare for your appointment.</p><div className="grid gap-4">{questions.map((question) => {
     const options = Array.isArray(question.options) ? question.options.map(String) : []
     const label = `${question.label}${question.required ? ' *' : ''}`
+    if (question.type === 'SIGNATURE') return <SignatureField key={question.id} label={label} required={question.required}
+      value={answers[question.id] ?? ''} onChange={value => onAnswer(question.id, value)} />
+    if (question.type === 'MULTIPLE_CHOICE') {
+      const chosen = answers[question.id]?.split(', ') ?? []
+      return <fieldset key={question.id} className="space-y-2 text-sm">
+        <legend className="font-semibold">{label} · Select all that apply</legend>
+        {options.map(option => <label key={option} className="flex items-center gap-2">
+          <input type="checkbox" checked={chosen.includes(option)} onChange={event => onAnswer(question.id,
+            (event.target.checked ? [...chosen, option] : chosen.filter(item => item !== option)).join(', '))} />{option}
+        </label>)}
+      </fieldset>
+    }
+    if (question.type === 'CONSENT' && question.required) return <label key={question.id} className="flex gap-3 text-sm font-semibold">
+      <input type="checkbox" checked={answers[question.id] === 'Yes'} onChange={event => onAnswer(question.id, event.target.checked ? 'Yes' : '')} />{label}
+    </label>
     if (question.type === 'LONG_TEXT') return <label key={question.id} className="text-sm font-semibold text-cocoa-900">{label}<textarea value={answers[question.id] ?? ''} onChange={(event) => onAnswer(question.id, event.target.value)} className="mt-2 min-h-24 w-full rounded-xl border border-sand-300 p-3" /></label>
-    if (['SINGLE_CHOICE', 'MULTIPLE_CHOICE'].includes(question.type)) return <label key={question.id} className="text-sm font-semibold text-cocoa-900">{label}<select value={answers[question.id] ?? ''} onChange={(event) => onAnswer(question.id, event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-sand-300 bg-white px-3"><option value="">Choose an answer</option>{options.map((option) => <option key={option}>{option}</option>)}</select></label>
+    if (question.type === 'SINGLE_CHOICE') return <label key={question.id} className="text-sm font-semibold text-cocoa-900">{label}<select value={answers[question.id] ?? ''} onChange={(event) => onAnswer(question.id, event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-sand-300 bg-white px-3"><option value="">Choose an answer</option>{options.map((option) => <option key={option}>{option}</option>)}</select></label>
     if (question.type === 'YES_NO' || question.type === 'CONSENT') return <label key={question.id} className="text-sm font-semibold text-cocoa-900">{label}<select value={answers[question.id] ?? ''} onChange={(event) => onAnswer(question.id, event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-sand-300 bg-white px-3"><option value="">Choose an answer</option><option value="Yes">Yes</option><option value="No">No</option></select></label>
     return <label key={question.id} className="text-sm font-semibold text-cocoa-900">{label}<input type={question.type === 'DATE' ? 'date' : 'text'} value={answers[question.id] ?? ''} onChange={(event) => onAnswer(question.id, event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-sand-300 px-3" /></label>
   })}</div>{hasSensitiveAnswer && <label className="mt-5 flex gap-3 rounded-xl bg-clay-50 p-4 text-sm text-cocoa-800"><input type="checkbox" checked={sensitiveConsent} onChange={(event) => onConsent(event.target.checked)} /><span>I consent to this business securely using my sensitive intake answers to provide the booked service.</span></label>}</fieldset>

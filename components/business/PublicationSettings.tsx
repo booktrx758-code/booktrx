@@ -51,7 +51,7 @@ export function PublicationSettings({ readiness, integrationStatus, action }: { 
       </div>
 
       <p className="inline-flex items-center gap-2 rounded-full border border-sand-300 px-4 py-2 text-sm font-semibold text-cocoa-800">
-        Current status: {isPublished ? 'Published to marketplace' : 'Not published'}
+        Current status: {isPublished && blockers.some(item => item.code === 'PLAN_EXPIRED') ? 'Hidden until renewal' : isPublished ? 'Published to marketplace' : 'Not published'}
       </p>
 
       {blockers.length ? (

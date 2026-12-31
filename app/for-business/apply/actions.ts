@@ -1,5 +1,7 @@
 'use server'
 
+import { cookies } from 'next/headers'
+import { selectedBusinessCookie } from '@/modules/organizations/workspace-selection'
 import { redirect } from 'next/navigation'
 import { requireActor } from '@/modules/identity/session'
 import { submitBusinessApplication } from '@/modules/organizations/applications'
@@ -14,5 +16,9 @@ export async function submitApplicationAction(formData: FormData) {
 		serviceSummary: String(formData.get('serviceSummary') ?? ''), termsAccepted: formData.get('termsAccepted') === 'on',
 	})
 	const application = await submitBusinessApplication(input, actor.id)
-	redirect(`/for-business/apply/success?id=${application.id}`)
+	const cookieStore = await cookies()
+	cookieStore.set(selectedBusinessCookie, application.businessId, {
+		httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 90 * 86_400,
+	})
+	redirect('/business/setup')
 }
