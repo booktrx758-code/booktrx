@@ -3,6 +3,7 @@ import 'next-auth'
 declare module 'next-auth' {
 	interface Session {
 		user: {
+      adminKey?: string
 			id: string
 			role: 'USER' | 'OWNER' | 'EMPLOYEE' | 'ACCOUNTANT' | 'ADMIN'
 			name?: string | null

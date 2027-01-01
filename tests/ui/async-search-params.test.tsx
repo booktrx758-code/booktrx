@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   listManagedSegments: vi.fn(),
   loadFinanceLedger: vi.fn(),
   offerings: vi.fn(),
+  invoices: vi.fn().mockResolvedValue([]),
   memberships: vi.fn(),
 }))
 
@@ -15,6 +16,7 @@ vi.mock('@/modules/bookings/management', () => ({ listManagedSegments: mocks.lis
 vi.mock('@/modules/finance/ledger', () => ({ loadFinanceLedger: mocks.loadFinanceLedger }))
 vi.mock('@/lib/prisma', () => ({
   prisma: {
+    platformInvoice: { findMany: mocks.invoices },
     serviceOffering: { findMany: mocks.offerings },
     businessMembership: { findMany: mocks.memberships },
   },
@@ -49,9 +51,17 @@ describe('Next 16 async search parameters', () => {
     expect(mocks.listManagedSegments).toHaveBeenCalledWith(expect.objectContaining({ locationId: 'location-1', membershipId: 'staff-1', offeringId: 'service-1', status: 'CONFIRMED' }))
   })
 
+  it('keeps platform invoices out of location-scoped accounts views',async()=>{
+    mocks.requireWorkspaceRole.mockResolvedValueOnce({actor:{id:'accounts'},membership:{role:'ACCOUNTS'},business:{id:'business-1'}})
+    const { default: FinancePage } = await import('@/app/business/finance/page')
+    await FinancePage({searchParams:Promise.resolve({})})
+    expect(mocks.invoices).not.toHaveBeenCalled()
+  })
+
   it('passes resolved finance filters and pagination to the ledger', async () => {
     const { default: FinancePage } = await import('@/app/business/finance/page')
     await FinancePage({ searchParams: Promise.resolve({ fromDate: '2026-12-01', locationId: 'location-1', page: '3' }) })
+    expect(mocks.invoices).toHaveBeenCalledWith(expect.objectContaining({where:{businessId:'business-1'}}))
     expect(mocks.loadFinanceLedger).toHaveBeenCalledWith({
       actorId: 'actor-1',
       rawFilters: expect.objectContaining({ fromDate: '2026-12-01', locationId: 'location-1', page: '3' }),

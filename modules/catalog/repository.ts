@@ -30,13 +30,13 @@ export function listPublishedOfferings(filters: PublishedOfferingFilters = {}) {
       },
     },
     include: {
-      business: { select: { id: true, name: true, slug: true, status: true, coverImageUrl: true } },
+      business: { select: { id: true, featured:true, name: true, slug: true, status: true, coverImageUrl: true } },
       Locations: {
         where: { active: true, location: { isActive: true } },
         include: { location: true },
       },
     },
-    orderBy: [{ business: { name: 'asc' } }, { name: 'asc' }],
+    orderBy: [...(filters.featuredFirst?[{business:{featured:'desc' as const}}]:[]),{ business: { name: 'asc' } }, { name: 'asc' }],
     take: Math.min(filters.take ?? 24, 50),
     skip: filters.skip ?? 0,
   })

@@ -1,3 +1,4 @@
+import { platformSettings } from '@/modules/admin/settings'
 import { prisma } from '@/lib/prisma'
 import { requirePlatformAdmin } from './access'
 import { businessApplicationSchema, type BusinessApplicationInput } from './application-schema'
@@ -56,7 +57,7 @@ export async function reviewBusinessApplication(input: { applicationId: string; 
 		})
 		const business = await tx.business.update({
 			where: { id: application.businessId, status: 'UNDER_REVIEW' },
-			data: input.decision === 'APPROVED' ? { status: 'SETUP', ...trialWindow(applicationUpdate.reviewedAt!) } : { status: 'REJECTED' },
+			data: input.decision === 'APPROVED' ? { status: 'SETUP', ...trialWindow(applicationUpdate.reviewedAt!, (await platformSettings(tx)).days) } : { status: 'REJECTED' },
 		})
 		const audit = await createOrganizationAudit(tx, {
 			businessId: business.id, actorId: admin.id, actorRole: admin.platformRole,

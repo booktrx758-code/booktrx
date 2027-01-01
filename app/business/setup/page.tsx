@@ -1,3 +1,4 @@
+import { platformSettings } from '@/modules/admin/settings'
 import Link from 'next/link'
 import { requireWorkspaceRole } from '@/modules/organizations/context'
 import { bookingAccess, localExpiry } from '@/modules/organizations/trial'
@@ -7,6 +8,7 @@ import { requestUpgradeAction } from './actions'
 export default async function SetupPage() {
   const { actor, business } = await requireWorkspaceRole(['OWNER'])
   const readiness = await getPublicationReadiness({ actorId: actor.id, businessId: business.id })
+  const {days}=await platformSettings()
   const access = bookingAccess(business)
   const end = business.subscriptionEndsAt ?? business.trialEndsAt
   const approved = ['SETUP', 'PUBLISHED'].includes(business.status)
@@ -19,7 +21,7 @@ export default async function SetupPage() {
     <section className="space-y-3 rounded-3xl bg-cocoa-900 p-6 text-white sm:p-8">
       {business.status === 'UNDER_REVIEW' ? <>
         <h2 className="font-display text-3xl">Application received</h2>
-        <p>Start setting up while we review your application. Your 14-day trial begins on approval.</p>
+        <p>Start setting up while we review your application. Your {days}-day trial begins on approval.</p>
       </> : approved && end ? <>
         <h2 className="font-display text-3xl">{access === 'expired' ? 'New bookings paused' : access === 'trial' ? 'Free trial' : 'Active subscription'}</h2>
         <p>{access === 'expired' ? 'Access ended ' : 'Access ends '}{localExpiry(end)} (Saint Lucia time).</p>

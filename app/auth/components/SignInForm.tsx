@@ -56,6 +56,7 @@ export function SignInForm({ googleEnabled }: { googleEnabled: boolean }) {
 		<form onSubmit={submit} className="space-y-5">
 			<Field label="Email address" id="sign-in-email" type="email" value={email} onChange={setEmail} autoComplete="email" placeholder="you@example.com" />
 			<Field label="Password" id="sign-in-password" type="password" value={password} onChange={setPassword} autoComplete="current-password" placeholder="Enter your password" />
+			<Link href="/auth/forgot-password" className="block text-right text-sm font-semibold text-clay-700 underline underline-offset-4">Forgot your password?</Link>
 			<button type="submit" disabled={isLoading} aria-busy={isLoading} className="w-full rounded-full bg-cocoa-900 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-cocoa-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-65">{isLoading ? 'Signing in…' : 'Sign in'}</button>
 		</form>
 

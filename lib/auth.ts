@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { validSession } from '@/modules/admin/policy'
 import type { NextAuthOptions } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
@@ -22,7 +24,7 @@ export const authOptions: NextAuthOptions = {
 				const user = await prisma.user.findUnique({
 					where: { email: creds.email },
 				})
-				if (!user || !user.hashedPassword) return null
+				if (!user || user.suspendedAt || !user.hashedPassword) return null
 				const ok = await compare(creds.password, user.hashedPassword)
 				if (!ok) return null
 				return {
@@ -58,7 +60,13 @@ export const authOptions: NextAuthOptions = {
 	},
 
 	callbacks: {
-		async redirect({ url, baseUrl }) {
+		async signIn({ account, profile, user }) {
+      if (account?.provider !== 'google') return true
+      if (!(profile as {email_verified?:boolean})?.email_verified || !user.email) return false
+      const existing = await prisma.user.findUnique({where:{email:user.email},select:{suspendedAt:true}})
+      return !existing?.suspendedAt
+    },
+    async redirect({ url, baseUrl }) {
 			const candidate = new URL(url, baseUrl)
 			if (candidate.origin === new URL(baseUrl).origin && (candidate.pathname === '/' || candidate.pathname === '/api/auth/redirect' || candidate.pathname === '/join-us')) return candidate.toString()
 			return buildPostAuthRedirectUrl(url, baseUrl)
@@ -92,10 +100,13 @@ export const authOptions: NextAuthOptions = {
 						role: 'USER',
 					},
 					update: {}, // don't overwrite anything on subsequent logins
-					select: { id: true, role: true },
+					select: { id: true, role: true, sessionVersion:true, suspendedAt:true },
 				})
 
-				token.sub = dbUser.id
+				if (dbUser.suspendedAt) throw new Error('Account unavailable')
+        token.sessionVersion = dbUser.sessionVersion
+        token.adminKey = dbUser.role === 'ADMIN' ? randomUUID() : undefined
+        token.sub = dbUser.id
 				token.role = dbUser.role
 			}
 
@@ -103,7 +114,12 @@ export const authOptions: NextAuthOptions = {
 		},
 		async session({ session, token }) {
 			if (!session.user || !token.sub || !token.role) return session
-			session.user.id = token.sub
+			const current = await prisma.user.findUnique({where:{id:token.sub},select:{role:true,suspendedAt:true,sessionVersion:true,email:true,name:true}})
+      if (!current || !validSession(current,token.sessionVersion) || current.role !== token.role) throw new Error('Session revoked')
+      session.user.email = current.email
+      session.user.name = current.name
+      session.user.adminKey = typeof token.adminKey === 'string' ? token.adminKey : undefined
+      session.user.id = token.sub
 			session.user.role = token.role
 			return session
 		},

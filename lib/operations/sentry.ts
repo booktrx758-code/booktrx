@@ -22,13 +22,13 @@ function redactUrlText(value: string) {
   return value
     .replace(/[a-z][a-z\d+.-]*:\/\/[^\s"'<>]+/gi, (url) => redactSentryUrl(url))
     .replace(/\/(?:guest\/bookings|invitations)\/[^/?#\s"'<>]+(?:[?#][^\s"'<>]*)?/gi, (url) => redactSentryUrl(url))
-    .replace(/\/[^\s"'<>]*\?[^\s"'<>]*/g, (url) => redactSentryUrl(url))
+    .replace(/\/[^\s"'<>]*[?#][^\s"'<>]*/g, (url) => redactSentryUrl(url))
 }
 
 function scrubUrlData(data?: Record<string, unknown>) {
   if (!data) return
   for (const [key, value] of Object.entries(data)) {
-    if (/query(?:_string)?$|url\.query/i.test(key)) data[key] = '[REDACTED]'
+    if (/query(?:_string)?$|url\.query|fragment$/i.test(key)) data[key] = '[REDACTED]'
     else if (typeof value === 'string') data[key] = redactUrlText(value)
   }
 }

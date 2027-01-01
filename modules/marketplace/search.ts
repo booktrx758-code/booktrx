@@ -4,6 +4,7 @@ import { distanceKm, parseSearchCoordinates } from './distance'
 export type MarketplaceOfferingRow = {
   id: string
   businessStatus: 'PUBLISHED' | 'SUSPENDED' | string
+  featured?: boolean
   businessName: string
   businessSlug: string
   coverImageUrl?: string | null
@@ -15,6 +16,7 @@ export type MarketplaceOfferingRow = {
 }
 
 export type MarketplaceResult = {
+  featured?: boolean
   businessName: string
   businessSlug: string
   businessStatus: string
@@ -25,14 +27,15 @@ export type MarketplaceResult = {
   distanceKm?: number
 }
 
-type SearchInput = { query?: string; category?: string; district?: string; latitude?: string; longitude?: string; take?: number; skip?: number }
+type SearchInput = { featuredFirst?:boolean; query?: string; category?: string; district?: string; latitude?: string; longitude?: string; take?: number; skip?: number }
 type SearchRepository = { list(input: SearchInput): Promise<MarketplaceOfferingRow[]> }
 
 const databaseRepository: SearchRepository = {
   list: async (input) => {
-    const rows = await listPublishedOfferings({ query: input.query, category: input.category, take: 50, skip: 0 })
+    const rows = await listPublishedOfferings({ featuredFirst:input.featuredFirst, query: input.query, category: input.category, take: 50, skip: 0 })
     return rows.map((row) => ({
       id: row.id,
+      featured:row.business.featured,
       businessStatus: row.business.status,
       businessName: row.business.name,
       businessSlug: row.business.slug,
@@ -48,6 +51,7 @@ const databaseRepository: SearchRepository = {
 
 export async function searchMarketplace(input: SearchInput, repository: SearchRepository = databaseRepository) {
   const normalized = {
+    ...(input.featuredFirst?{featuredFirst:true}:{}),
     query: input.query?.trim() || undefined,
     category: input.category?.trim() || undefined,
     district: input.district?.trim() || undefined,
@@ -62,6 +66,7 @@ export async function searchMarketplace(input: SearchInput, repository: SearchRe
   const grouped = new Map<string, MarketplaceResult>()
   for (const row of rows) {
     const current = grouped.get(row.businessSlug) ?? {
+      ...(row.featured ? {featured:true}:{}),
       businessName: row.businessName,
       businessSlug: row.businessSlug,
       businessStatus: row.businessStatus,
@@ -90,6 +95,7 @@ export async function searchMarketplace(input: SearchInput, repository: SearchRe
       const distanceOrder = (left.distanceKm ?? Number.POSITIVE_INFINITY) - (right.distanceKm ?? Number.POSITIVE_INFINITY)
       if (distanceOrder !== 0) return distanceOrder
     } else {
+      if (input.featuredFirst && !!right.featured !== !!left.featured) return right.featured?1:-1
       const imageOrder = Number(Boolean(right.coverImageUrl)) - Number(Boolean(left.coverImageUrl))
       if (imageOrder !== 0) return imageOrder
     }

@@ -182,7 +182,7 @@ export function createPrismaPublicationReadinessRepository(client: typeof prisma
       return client.$transaction(async (transaction) => work({
         loadReadinessFacts: ({ businessId }) => loadReadinessFactsFromPrisma(transaction as unknown as typeof prisma, businessId),
         async updateStatus({ businessId, status }) {
-          await transaction.business.update({ where: { id: businessId }, data: { status } })
+          await transaction.business.update({ where: { id: businessId, status:{in:['SETUP','PUBLISHED']} }, data: { status } })
         },
         async createAudit({ businessId, actorId, action, details }) {
           await transaction.auditLog.create({ data: { actorId, actorRole: 'OWNER', action, details: { businessId, ...details } } })

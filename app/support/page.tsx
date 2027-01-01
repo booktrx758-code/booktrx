@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 interface SupportTicket {
   id: string
+  replies?: string | null
   subject: string
   message: string
   status: string
@@ -220,6 +221,7 @@ export default function SupportPage() {
                 </div>
 
                 <p className="text-cocoa-700 mb-4">{ticket.message}</p>
+                {ticket.replies && <section className="rounded-2xl bg-sand-100 p-4 text-cocoa-900"><strong>Booktrx support</strong><p className="mt-2 whitespace-pre-wrap break-words">{ticket.replies}</p></section>}
 
                 <div className="flex items-center justify-between text-sm text-cocoa-500">
                   <span>Created: {new Date(ticket.createdAt).toLocaleDateString()}</span>

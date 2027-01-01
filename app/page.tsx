@@ -1,3 +1,4 @@
+import { platformSettings } from '@/modules/admin/settings'
 import Link from 'next/link'
 import { MarketplaceHero } from '@/components/marketplace/MarketplaceHero'
 import { Card } from '@/components/ui/Card'
@@ -6,10 +7,10 @@ import { searchMarketplace } from '@/modules/marketplace/search'
 
 export const dynamic = 'force-dynamic'
 
-const categories = ['Hair & grooming', 'Nails & beauty', 'Wellness', 'Professional services', 'Classes & experiences', 'Home services']
 
 export default async function HomePage() {
-	const businesses = await searchMarketplace({ take: 6 }).catch(() => [])
+	const {categories}=await platformSettings()
+  const businesses = await searchMarketplace({ take: 6, featuredFirst:true }).catch(() => [])
 
 	return <>
 		<MarketplaceHero />

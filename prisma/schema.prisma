@@ -137,6 +137,10 @@ model User {
     image          String?
     points         Int       @default(0)
     role           Role      @default(USER)
+    suspendedAt DateTime?
+    platformSuperAdmin Boolean @default(false)
+    sessionVersion Int @default(0)
+    PasswordReset PasswordReset?
     OwnedSpas      Spa[]
     Employee       Employee?
     Bookings       Booking[] @relation("UserBookings")
@@ -165,6 +169,7 @@ model Business {
     name            String
     slug            String               @unique
     status          BusinessStatus       @default(APPLICATION)
+    featured Boolean @default(false)
     trialStartedAt  DateTime?
     trialEndsAt     DateTime?
     upgradeRequestedAt DateTime?
@@ -970,4 +975,65 @@ model AuditLog {
     @@index([spaId])
     @@index([bookingId])
     @@index([actorId])
+}
+
+// "platform" contains the defaults. Other keys are business:<id>.
+model PlatformRate {
+    scope String @id
+    monthlyCents Int?
+    commissionBps Int?
+    updatedAt DateTime @updatedAt
+}
+
+model PlatformInvoice {
+    id String @id @default(cuid())
+    businessId String
+    businessName String
+    month String @db.VarChar(7)
+    monthlyCents Int
+    commissionBps Int
+    eligibleCents Int
+    commissionCents Int
+    totalCents Int
+    paidCents Int @default(0)
+    issuedAt DateTime @default(now())
+    payments PlatformReceipt[]
+
+    @@unique([businessId, month])
+    @@index([month, issuedAt])
+}
+
+model PlatformReceipt {
+    id String @id @default(cuid())
+    invoiceId String
+    invoice PlatformInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+    reference String @db.VarChar(100)
+    amountCents Int
+    createdAt DateTime @default(now())
+
+    @@unique([invoiceId, reference])
+}
+
+model AdminChallenge {
+  userId String @id
+  sessionKey String
+  digest String
+  sentAt DateTime
+  attempts Int @default(0)
+  verifiedAt DateTime?
+}
+
+model PasswordReset {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  digest String @unique @db.Char(64)
+  sessionVersion Int
+  requestedAt DateTime
+  expiresAt DateTime
+}
+
+model PlatformSettings {
+  id String @id
+  days Int
+  categories Json
 }

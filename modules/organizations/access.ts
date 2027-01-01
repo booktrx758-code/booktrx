@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation'
+import { verifiedAdmin } from '@/modules/admin/policy'
 import type { BusinessRole } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { AccessDeniedError, requireActor } from '@/modules/identity/session'
@@ -23,8 +25,10 @@ export function canAccessLocation(
 
 export async function requirePlatformAdmin() {
 	const actor = await requireActor()
-	if (actor.platformRole !== 'ADMIN') throw new AccessDeniedError('PLATFORM_ADMIN_REQUIRED')
-	return actor
+	if (actor.platformRole !== 'ADMIN') redirect('/profile')
+	const proof = await prisma.adminChallenge.findUnique({where:{userId:actor.id}})
+  if (!verifiedAdmin(proof,actor.id,actor.adminKey)) redirect('/auth/admin-check')
+  return actor
 }
 
 export async function requireBusinessAccess(businessId: string, allowed?: BusinessRole[]) {

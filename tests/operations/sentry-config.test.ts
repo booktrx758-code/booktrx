@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { sentryOptions } from '@/lib/operations/sentry'
 
 describe('Sentry monitoring configuration', () => {
+  it('removes password reset fragments from navigation events and spans', () => {
+    const url = '/auth/reset-password#recovery-secret'
+    const options = sentryOptions({})
+    const event = options.beforeSend({
+      breadcrumbs: [{ message: 'Navigation to ' + url, data: { from: url } }],
+      spans: [{ description:url, data: { 'url.fragment':'recovery-secret' } }],
+    })
+    expect(JSON.stringify(event)).not.toContain('recovery-secret')
+  })
   it('fails closed unless monitoring and a DSN are both configured', () => {
     expect(sentryOptions({ MONITORING_ENABLED: 'false', SENTRY_DSN: 'https://public@example.invalid/1' }).enabled).toBe(false)
     expect(sentryOptions({ MONITORING_ENABLED: 'true' }).enabled).toBe(false)

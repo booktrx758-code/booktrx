@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 
 export type Actor = {
+  adminKey?: string
 	id: string
 	email: string | null
 	name: string | null
@@ -15,6 +16,7 @@ export async function getActor(): Promise<Actor | null> {
 
 	return {
 		id: session.user.id,
+    adminKey: session.user.adminKey,
 		email: session.user.email ?? null,
 		name: session.user.name ?? null,
 		platformRole: session.user.role,

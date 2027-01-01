@@ -2,8 +2,8 @@ type AccessDates = { trialEndsAt?: Date | null; subscriptionEndsAt?: Date | null
 
 export const trialDays = 14
 
-export function trialWindow(trialStartedAt: Date) {
-  return { trialStartedAt, trialEndsAt: new Date(trialStartedAt.getTime() + trialDays * 86_400_000) }
+export function trialWindow(trialStartedAt: Date, days=trialDays) {
+  return { trialStartedAt, trialEndsAt: new Date(trialStartedAt.getTime() + days * 86_400_000) }
 }
 
 export function bookingAccess(business: AccessDates, now = new Date()) {

@@ -14,6 +14,7 @@ export type PaymentAmounts = {
 }
 
 export type PublishedOfferingFilters = {
+  featuredFirst?: boolean
   query?: string
   category?: string
   locationId?: string

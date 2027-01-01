@@ -1,7 +1,7 @@
 'use server'
 
 import { prisma } from '@/lib/prisma'
-import { requirePlatformAdmin } from '@/modules/organizations/access'
+import { requireSuperAdmin } from '@/modules/admin/access'
 import { createOrganizationAudit } from '@/modules/organizations/audit'
 import { paidThroughEnd } from '@/modules/organizations/trial'
 import { revalidatePath } from 'next/cache'
@@ -15,7 +15,7 @@ export async function reviewApplicationAction(formData: FormData) {
 }
 
 export async function confirmSubscriptionAction(formData: FormData) {
-  const admin = await requirePlatformAdmin()
+  const admin = await requireSuperAdmin()
   const end = paidThroughEnd(String(formData.get('paidThrough')))
   const reference = String(formData.get('reference') ?? '').trim()
   if (!reference || reference.length > 100 || formData.get('paymentConfirmed') !== 'on' || end <= new Date()) {
